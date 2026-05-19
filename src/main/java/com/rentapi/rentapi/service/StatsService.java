@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -296,46 +295,20 @@ public class StatsService {
 
         int limiteReal = Math.min(limite, 200);
 
-        // Buscar el año-mes más reciente ignorando el día exacto,
-        // ya que el scraper puede insertar con días distintos (ej: 2026-05-07 vs 2026-05-01)
-        YearMonth mesActualYM = YearMonth.now();
-        YearMonth mesEfectivoYM = ciudadStatsRepo.findAll().stream()
-                .map(f -> YearMonth.from(f.getMes()))
-                .filter(ym -> !ym.isAfter(mesActualYM))
-                .max(Comparator.naturalOrder())
-                .orElse(mesActualYM);
+        // Mes más reciente: una sola query ligera en lugar de findAll()
+        LocalDate mesEfectivo = ciudadStatsRepo.findMesMasReciente()
+                .orElse(LocalDate.now().withDayOfMonth(1));
 
         List<RankingItem> items = new ArrayList<>();
+        boolean desc = "desc".equalsIgnoreCase(orden);
 
         if ("barrio".equalsIgnoreCase(tipo)) {
-            // Deduplicar por barrio_id quedándonos con la fila de mayor totalMuestras,
-            // y filtrar precios nulos, cero o absurdos (> 100 €/m² imposible en alquiler)
-            List<StatsBarrioMensual> filas = barrioStatsRepo.findAll().stream()
-                    .filter(f -> YearMonth.from(f.getMes()).equals(mesEfectivoYM)
-                            && f.getHabitaciones() == null)
-                    .collect(Collectors.toMap(
-                            f -> f.getBarrio().getId(),
-                            f -> f,
-                            (a, b) -> (a.getTotalMuestras() != null && b.getTotalMuestras() != null
-                                    && a.getTotalMuestras() >= b.getTotalMuestras()) ? a : b
-                    ))
-                    .values().stream()
-                    .filter(f -> f.getPrecioMedioM2() != null
-                            && f.getPrecioMedioM2().compareTo(BigDecimal.ZERO) > 0
-                            && f.getPrecioMedioM2().compareTo(new BigDecimal("100")) <= 0)
-                    .collect(Collectors.toList());
+            // Una sola query SQL que deduplica, filtra y ordena en la BD
+            List<StatsBarrioMensual> filas = desc
+                    ? barrioStatsRepo.findRankingDesc(mesEfectivo, limiteReal)
+                    : barrioStatsRepo.findRankingAsc(mesEfectivo, limiteReal);
 
-            if (provinciaSlug != null && !provinciaSlug.isBlank()) {
-                filas = filas.stream()
-                        .filter(f -> f.getBarrio().getCiudad().getProvincia() != null &&
-                                provinciaSlug.equals(f.getBarrio().getCiudad().getProvincia().getSlug()))
-                        .collect(Collectors.toList());
-            }
-
-            filas.sort(Comparator.comparing(f -> f.getPrecioMedioM2()));
-            if ("desc".equalsIgnoreCase(orden)) Collections.reverse(filas);
-
-            for (int i = 0; i < Math.min(limiteReal, filas.size()); i++) {
+            for (int i = 0; i < filas.size(); i++) {
                 StatsBarrioMensual f = filas.get(i);
                 items.add(RankingItem.builder()
                         .posicion(i + 1)
@@ -345,34 +318,19 @@ public class StatsService {
                         .build());
             }
         } else {
-            // Deduplicar por ciudad_id quedándonos con la fila de mayor totalMuestras,
-            // y filtrar precios nulos, cero o absurdos (> 100 €/m² imposible en alquiler)
-            List<StatsCiudadMensual> filas = ciudadStatsRepo.findAll().stream()
-                    .filter(f -> YearMonth.from(f.getMes()).equals(mesEfectivoYM)
-                            && f.getHabitaciones() == null)
-                    .collect(Collectors.toMap(
-                            f -> f.getCiudad().getId(),
-                            f -> f,
-                            (a, b) -> (a.getTotalMuestras() != null && b.getTotalMuestras() != null
-                                    && a.getTotalMuestras() >= b.getTotalMuestras()) ? a : b
-                    ))
-                    .values().stream()
-                    .filter(f -> f.getPrecioMedioM2() != null
-                            && f.getPrecioMedioM2().compareTo(BigDecimal.ZERO) > 0
-                            && f.getPrecioMedioM2().compareTo(new BigDecimal("100")) <= 0)
-                    .collect(Collectors.toList());
-
+            // Una sola query SQL, con filtro opcional por provincia
+            List<StatsCiudadMensual> filas;
             if (provinciaSlug != null && !provinciaSlug.isBlank()) {
-                filas = filas.stream()
-                        .filter(f -> f.getCiudad().getProvincia() != null &&
-                                provinciaSlug.equals(f.getCiudad().getProvincia().getSlug()))
-                        .collect(Collectors.toList());
+                filas = desc
+                        ? ciudadStatsRepo.findRankingByProvinciaDesc(mesEfectivo, provinciaSlug, limiteReal)
+                        : ciudadStatsRepo.findRankingByProvinciaAsc(mesEfectivo, provinciaSlug, limiteReal);
+            } else {
+                filas = desc
+                        ? ciudadStatsRepo.findRankingDesc(mesEfectivo, limiteReal)
+                        : ciudadStatsRepo.findRankingAsc(mesEfectivo, limiteReal);
             }
 
-            filas.sort(Comparator.comparing(f -> f.getPrecioMedioM2()));
-            if ("desc".equalsIgnoreCase(orden)) Collections.reverse(filas);
-
-            for (int i = 0; i < Math.min(limiteReal, filas.size()); i++) {
+            for (int i = 0; i < filas.size(); i++) {
                 StatsCiudadMensual f = filas.get(i);
                 items.add(RankingItem.builder()
                         .posicion(i + 1)
