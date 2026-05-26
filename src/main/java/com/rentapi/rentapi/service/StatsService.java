@@ -293,7 +293,7 @@ public class StatsService {
                                       String provinciaSlug,
                                       int limite) {
 
-        int limiteReal = Math.min(limite, 200);
+        int limiteReal = Math.min(limite, 350);
 
         // Mes más reciente: una sola query ligera en lugar de findAll()
         LocalDate mesEfectivo = ciudadStatsRepo.findMesMasReciente()
