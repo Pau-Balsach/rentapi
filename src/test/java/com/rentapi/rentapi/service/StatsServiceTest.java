@@ -48,7 +48,7 @@ class StatsServiceTest {
         statsBcnMayo = StatsCiudadMensual.builder()
                 .id(1L)
                 .ciudad(barcelona)
-                .mes(LocalDate.of(2026, 5, 1))
+                .mes(LocalDate.now().withDayOfMonth(1))
                 .habitaciones(null)
                 .totalMuestras(500)
                 .precioMedio(new BigDecimal("1500.00"))
@@ -63,7 +63,7 @@ class StatsServiceTest {
         statsBcnAbril = StatsCiudadMensual.builder()
                 .id(2L)
                 .ciudad(barcelona)
-                .mes(LocalDate.of(2026, 4, 1))
+                .mes(LocalDate.now().withDayOfMonth(1).minusMonths(1))
                 .habitaciones(null)
                 .totalMuestras(480)
                 .precioMedio(new BigDecimal("1450.00"))
@@ -78,7 +78,7 @@ class StatsServiceTest {
         statsGraciaMayo = StatsBarrioMensual.builder()
                 .id(1L)
                 .barrio(gracia)
-                .mes(LocalDate.of(2026, 5, 1))
+                .mes(LocalDate.now().withDayOfMonth(1))
                 .habitaciones(null)
                 .totalMuestras(80)
                 .precioMedio(new BigDecimal("1700.00"))
@@ -141,8 +141,8 @@ class StatsServiceTest {
                 statsService.getStatsCiudad("barcelona", null, null, null);
 
         List<StatsDTO.PuntoTendencia> tendencia = result.getTendenciaMensual();
-        assertThat(tendencia.get(0).getMes()).isEqualTo("2026-04");
-        assertThat(tendencia.get(1).getMes()).isEqualTo("2026-05");
+        assertThat(tendencia.get(0).getMes()).isEqualTo(java.time.YearMonth.from(statsBcnAbril.getMes()).toString());
+        assertThat(tendencia.get(1).getMes()).isEqualTo(java.time.YearMonth.from(statsBcnMayo.getMes()).toString());
     }
 
     // ─── getStatsBarrio ──────────────────────────────────────────
@@ -225,7 +225,7 @@ class StatsServiceTest {
         StatsCiudadMensual statsMadrid = StatsCiudadMensual.builder()
                 .id(3L)
                 .ciudad(Ciudad.builder().id(2L).nombre("Madrid").slug("madrid").build())
-                .mes(LocalDate.of(2026, 5, 1))
+                .mes(LocalDate.now().withDayOfMonth(1))
                 .totalMuestras(600)
                 .precioMedio(new BigDecimal("1350.00"))
                 .precioMedioM2(new BigDecimal("15.80"))
