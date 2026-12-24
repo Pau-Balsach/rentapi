@@ -19,4 +19,19 @@ public class WebDTO {
             String mes,               // mes más reciente entre todas las ciudades
             List<CiudadItem> ciudades) {
     }
+
+    public record BarrioItem(
+            String ciudadSlug,
+            String slug,
+            String nombre,
+            String mes,
+            BigDecimal precioMedio,
+            BigDecimal precioMedioM2,
+            Integer totalMuestras) {
+    }
+
+    public record BarriosResponse(
+            String mes,               // mes más reciente entre los barrios devueltos
+            List<BarrioItem> barrios) {
+    }
 }

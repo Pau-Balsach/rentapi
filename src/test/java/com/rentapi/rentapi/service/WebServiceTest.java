@@ -1,6 +1,8 @@
 package com.rentapi.rentapi.service;
 
 import com.rentapi.rentapi.dto.WebDTO;
+import com.rentapi.rentapi.repository.BarrioResumen;
+import com.rentapi.rentapi.repository.StatsBarrioMensualRepository;
 import com.rentapi.rentapi.repository.CiudadResumen;
 import com.rentapi.rentapi.repository.StatsCiudadMensualRepository;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,8 @@ import static org.mockito.Mockito.*;
 class WebServiceTest {
 
     @Mock private StatsCiudadMensualRepository ciudadStatsRepo;
+
+    @Mock private StatsBarrioMensualRepository barrioStatsRepo;
 
     @InjectMocks private WebService webService;
 
@@ -55,5 +59,29 @@ class WebServiceTest {
 
         assertThat(r.mes()).isNull();
         assertThat(r.ciudades()).isEmpty();
+    }
+
+    @Test
+    void getBarrios_filtraPorCiudad() {
+        BarrioResumen f = mock(BarrioResumen.class);
+        when(f.getCiudadSlug()).thenReturn("girona");
+        when(f.getSlug()).thenReturn("centre");
+        when(f.getMes()).thenReturn(LocalDate.of(2026, 12, 1));
+        when(barrioStatsRepo.findResumenBarrios("girona")).thenReturn(List.of(f));
+
+        WebDTO.BarriosResponse r = webService.getBarrios("girona");
+
+        assertThat(r.mes()).isEqualTo("2026-12");
+        assertThat(r.barrios()).extracting(WebDTO.BarrioItem::slug).containsExactly("centre");
+    }
+
+    @Test
+    void getBarrios_ciudadEnBlanco_pideTodos() {
+        when(barrioStatsRepo.findResumenBarrios(null)).thenReturn(List.of());
+
+        WebDTO.BarriosResponse r = webService.getBarrios(" ");
+
+        assertThat(r.mes()).isNull();
+        assertThat(r.barrios()).isEmpty();
     }
 }

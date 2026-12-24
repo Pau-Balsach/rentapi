@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -42,5 +43,25 @@ public class WebController {
         }
         rateLimitService.registrar(usuario, "/api/v1/web/ciudades");
         return ResponseEntity.ok(webService.getCiudades());
+    }
+
+    @GetMapping("/barrios")
+    @Operation(
+            summary = "Resumen de barrios",
+            description = "Una fila por barrio con el último mes disponible. Sin 'ciudad' devuelve todos."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resumen devuelto correctamente"),
+            @ApiResponse(responseCode = "401", description = "API Key no válida o ausente")
+    })
+    public ResponseEntity<WebDTO.BarriosResponse> getBarrios(
+            @RequestParam(required = false) String ciudad,
+            HttpServletRequest request) {
+        Usuario usuario = (Usuario) request.getAttribute("usuario");
+        if (usuario == null) {
+            throw new IllegalStateException("Usuario no autenticado.");
+        }
+        rateLimitService.registrar(usuario, "/api/v1/web/barrios");
+        return ResponseEntity.ok(webService.getBarrios(ciudad));
     }
 }

@@ -65,4 +65,25 @@ public interface StatsBarrioMensualRepository extends JpaRepository<StatsBarrioM
             """, nativeQuery = true)
     List<StatsBarrioMensual> findRankingAsc(@Param("mes") LocalDate mes,
                                             @Param("limite") int limite);
+
+    // ── Resumen para la web: último mes disponible de cada barrio ──────────────
+    @Query(value = """
+            SELECT DISTINCT ON (s.barrio_id)
+                   c.slug            AS "ciudadSlug",
+                   b.slug            AS "slug",
+                   b.nombre          AS "nombre",
+                   s.mes             AS "mes",
+                   s.precio_medio    AS "precioMedio",
+                   s.precio_medio_m2 AS "precioMedioM2",
+                   s.total_muestras  AS "totalMuestras"
+            FROM stats_barrio_mensual s
+            JOIN barrios b ON b.id = s.barrio_id
+            JOIN ciudades c ON c.id = b.ciudad_id
+            WHERE s.habitaciones IS NULL
+              AND s.precio_medio IS NOT NULL
+              AND (s.precio_medio_m2 IS NULL OR s.precio_medio_m2 <= 100)
+              AND (CAST(:ciudad AS text) IS NULL OR c.slug = CAST(:ciudad AS text))
+            ORDER BY s.barrio_id, s.mes DESC, s.id DESC
+            """, nativeQuery = true)
+    List<BarrioResumen> findResumenBarrios(@Param("ciudad") String ciudad);
 }
