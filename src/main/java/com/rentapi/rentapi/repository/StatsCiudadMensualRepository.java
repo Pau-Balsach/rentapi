@@ -122,4 +122,22 @@ public interface StatsCiudadMensualRepository extends JpaRepository<StatsCiudadM
     List<StatsCiudadMensual> findRankingByProvinciaAsc(@Param("mes") LocalDate mes,
                                                        @Param("provinciaSlug") String provinciaSlug,
                                                        @Param("limite") int limite);
+
+    // ── Resumen para la web: último mes disponible de cada ciudad ──────────────
+    @Query(value = """
+            SELECT DISTINCT ON (s.ciudad_id)
+                   c.slug            AS "slug",
+                   c.nombre          AS "nombre",
+                   s.mes             AS "mes",
+                   s.precio_medio    AS "precioMedio",
+                   s.precio_medio_m2 AS "precioMedioM2",
+                   s.total_muestras  AS "totalMuestras"
+            FROM stats_ciudad_mensual s
+            JOIN ciudades c ON c.id = s.ciudad_id
+            WHERE s.habitaciones IS NULL
+              AND s.precio_medio IS NOT NULL
+              AND (s.precio_medio_m2 IS NULL OR s.precio_medio_m2 <= 100)
+            ORDER BY s.ciudad_id, s.mes DESC, s.id DESC
+            """, nativeQuery = true)
+    List<CiudadResumen> findResumenCiudades();
 }
