@@ -16,6 +16,10 @@ public interface StatsBarrioMensualRepository extends JpaRepository<StatsBarrioM
     Optional<StatsBarrioMensual> findByBarrio_IdAndMesAndHabitaciones(
             Long barrioId, LocalDate mes, Short habitaciones);
 
+    // Último mes disponible (habitaciones null = todas las tipologías)
+    Optional<StatsBarrioMensual> findFirstByBarrio_IdAndHabitacionesOrderByMesDescIdDesc(
+            Long barrioId, Short habitaciones);
+
     List<StatsBarrioMensual> findByBarrio_SlugAndHabitacionesOrderByMesAsc(
             String barrioSlug, Short habitaciones);
 

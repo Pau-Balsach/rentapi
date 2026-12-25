@@ -55,7 +55,7 @@ class StatsServiceEvaluarRankingTest {
 
     private void stubCiudad() {
         when(ciudadRepo.findBySlug("barcelona")).thenReturn(Optional.of(barcelona));
-        when(ciudadStatsRepo.findByCiudad_IdAndMesAndHabitaciones(eq(1L), any(), any()))
+        when(ciudadStatsRepo.findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(eq(1L), any()))
                 .thenReturn(Optional.of(statsCiudad));
     }
 
@@ -94,7 +94,7 @@ class StatsServiceEvaluarRankingTest {
     void evaluar_conBarrio_usaDatosDelBarrio() {
         when(barrioRepo.findBySlugAndCiudad_Slug("gracia", "barcelona"))
                 .thenReturn(Optional.of(gracia));
-        when(barrioStatsRepo.findByBarrio_IdAndMesAndHabitaciones(eq(10L), any(), any()))
+        when(barrioStatsRepo.findFirstByBarrio_IdAndHabitacionesOrderByMesDescIdDesc(eq(10L), any()))
                 .thenReturn(Optional.of(statsBarrio));
 
         var result = statsService.evaluar("barcelona", "gracia", new BigDecimal("1700"), (short) 2, null);

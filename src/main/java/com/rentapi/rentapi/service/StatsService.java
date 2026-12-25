@@ -364,17 +364,15 @@ public class StatsService {
         BigDecimal percentil75;
         String nombreZona;
 
-        LocalDate mesActual = LocalDate.now().withDayOfMonth(1);
-
         if (barrioSlug != null && !barrioSlug.isBlank()) {
             // Evaluar contra estadísticas del barrio
             Barrio barrio = barrioRepo.findBySlugAndCiudad_Slug(barrioSlug, ciudadSlug)
                     .orElseThrow(() -> new ResourceNotFoundException("Barrio no encontrado: " + barrioSlug));
 
             StatsBarrioMensual stat = barrioStatsRepo
-                    .findByBarrio_IdAndMesAndHabitaciones(barrio.getId(), mesActual, habitaciones)
+                    .findFirstByBarrio_IdAndHabitacionesOrderByMesDescIdDesc(barrio.getId(), habitaciones)
                     .orElseThrow(() -> new ResourceNotFoundException(
-                            "No hay datos recientes para este barrio."));
+                            "No hay datos para este barrio."));
 
             precioMedio   = stat.getPrecioMedio();
             precioMedioM2 = stat.getPrecioMedioM2();
@@ -387,9 +385,9 @@ public class StatsService {
                     .orElseThrow(() -> new ResourceNotFoundException("Ciudad no encontrada: " + ciudadSlug));
 
             StatsCiudadMensual stat = ciudadStatsRepo
-                    .findByCiudad_IdAndMesAndHabitaciones(ciudad.getId(), mesActual, habitaciones)
+                    .findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(ciudad.getId(), habitaciones)
                     .orElseThrow(() -> new ResourceNotFoundException(
-                            "No hay datos recientes para esta ciudad."));
+                            "No hay datos para esta ciudad."));
 
             precioMedio   = stat.getPrecioMedio();
             precioMedioM2 = stat.getPrecioMedioM2();

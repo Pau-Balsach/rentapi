@@ -16,6 +16,10 @@ public interface StatsCiudadMensualRepository extends JpaRepository<StatsCiudadM
     Optional<StatsCiudadMensual> findByCiudad_IdAndMesAndHabitaciones(
             Long ciudadId, LocalDate mes, Short habitaciones);
 
+    // Último mes disponible (habitaciones null = todas las tipologías)
+    Optional<StatsCiudadMensual> findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(
+            Long ciudadId, Short habitaciones);
+
     List<StatsCiudadMensual> findByCiudad_SlugAndHabitacionesOrderByMesAsc(
             String slug, Short habitaciones);
 

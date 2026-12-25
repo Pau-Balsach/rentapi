@@ -256,7 +256,7 @@ class StatsServiceTest {
     @Test
     void evaluar_precioPorEncima_devuelveVaoracionCorrecta() {
         when(ciudadRepo.findBySlug("barcelona")).thenReturn(Optional.of(barcelona));
-        when(ciudadStatsRepo.findByCiudad_IdAndMesAndHabitaciones(eq(1L), any(), isNull()))
+        when(ciudadStatsRepo.findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(eq(1L), isNull()))
                 .thenReturn(Optional.of(statsBcnMayo));
 
         // 2500€ está por encima del percentil 75 (1900€)
@@ -271,7 +271,7 @@ class StatsServiceTest {
     @Test
     void evaluar_precioEnRango_devuelveEnRango() {
         when(ciudadRepo.findBySlug("barcelona")).thenReturn(Optional.of(barcelona));
-        when(ciudadStatsRepo.findByCiudad_IdAndMesAndHabitaciones(eq(1L), any(), isNull()))
+        when(ciudadStatsRepo.findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(eq(1L), isNull()))
                 .thenReturn(Optional.of(statsBcnMayo));
 
         // 1500€ está entre p25 (1100) y p75 (1900)
@@ -284,7 +284,7 @@ class StatsServiceTest {
     @Test
     void evaluar_precioPorDebajo_devuelvePorDebajo() {
         when(ciudadRepo.findBySlug("barcelona")).thenReturn(Optional.of(barcelona));
-        when(ciudadStatsRepo.findByCiudad_IdAndMesAndHabitaciones(eq(1L), any(), isNull()))
+        when(ciudadStatsRepo.findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(eq(1L), isNull()))
                 .thenReturn(Optional.of(statsBcnMayo));
 
         // 800€ está por debajo del percentil 25 (1100€)
