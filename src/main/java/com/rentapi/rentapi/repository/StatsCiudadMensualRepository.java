@@ -13,9 +13,6 @@ import java.util.Optional;
 @Repository
 public interface StatsCiudadMensualRepository extends JpaRepository<StatsCiudadMensual, Long> {
 
-    Optional<StatsCiudadMensual> findByCiudad_IdAndMesAndHabitaciones(
-            Long ciudadId, LocalDate mes, Short habitaciones);
-
     // Último mes disponible (habitaciones null = todas las tipologías)
     Optional<StatsCiudadMensual> findFirstByCiudad_IdAndHabitacionesOrderByMesDescIdDesc(
             Long ciudadId, Short habitaciones);

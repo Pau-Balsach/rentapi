@@ -58,7 +58,7 @@ RentAPI cubre ese hueco. No devuelve listados de pisos — devuelve **inteligenc
 ### 1. Obtener una API Key
 
 ```bash
-curl -X POST https://rentapi-b6gc.onrender.com/api/v1/auth/register \
+curl -X POST https://rentapi-tuaq.onrender.com/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email": "tu@email.com", "name": "Tu Nombre"}'
 ```
@@ -77,7 +77,7 @@ Respuesta:
 Incluye tu API Key en el header `X-API-Key` en todas las peticiones autenticadas:
 
 ```bash
-curl https://rentapi-b6gc.onrender.com/api/v1/stats/ciudad/barcelona \
+curl https://rentapi-tuaq.onrender.com/api/v1/stats/ciudad/barcelona \
   -H "X-API-Key: tu_api_key"
 ```
 
@@ -112,6 +112,23 @@ curl https://rentapi-b6gc.onrender.com/api/v1/stats/ciudad/barcelona \
 | `GET` | `/api/v1/stats/ranking` | Sí | Ranking de zonas por precio |
 | `GET` | `/api/v1/stats/evaluar` | Sí | Evalúa si un precio está en mercado |
 
+### Pisos
+
+| Método | Endpoint | Auth | Descripción |
+|--------|----------|------|-------------|
+| `GET` | `/api/v1/pisos/ciudad/{slug}` | Sí | Pisos activos de una ciudad, ordenados por precio |
+| `GET` | `/api/v1/pisos/barrio/{ciudad}/{barrio}` | Sí | Pisos activos de un barrio |
+| `GET` | `/api/v1/pisos/precio` | Sí | Pisos por rango de precio (`ciudad`, `barrio`, `precio_min`, `precio_max`) |
+
+### Web
+
+Resúmenes para pintar el frontend con una sola petición. Cada fila lleva su último mes disponible (campo `mes`).
+
+| Método | Endpoint | Auth | Descripción |
+|--------|----------|------|-------------|
+| `GET` | `/api/v1/web/ciudades` | Sí | `{ mes, ciudades: [{ slug, nombre, mes, precioMedio, precioMedioM2, totalMuestras }] }` |
+| `GET` | `/api/v1/web/barrios` | Sí | `{ mes, barrios: [{ ciudadSlug, slug, nombre, mes, precioMedio, precioMedioM2, totalMuestras }] }`. Admite `?ciudad={slug}` |
+
 ### Sistema
 
 | Método | Endpoint | Auth | Descripción |
@@ -126,7 +143,7 @@ curl https://rentapi-b6gc.onrender.com/api/v1/stats/ciudad/barcelona \
 ### Estadísticas de una ciudad
 
 ```bash
-curl "https://rentapi-b6gc.onrender.com/api/v1/stats/ciudad/barcelona?habitaciones=2" \
+curl "https://rentapi-tuaq.onrender.com/api/v1/stats/ciudad/barcelona?habitaciones=2" \
   -H "X-API-Key: tu_api_key"
 ```
 
@@ -134,16 +151,16 @@ curl "https://rentapi-b6gc.onrender.com/api/v1/stats/ciudad/barcelona?habitacion
 {
   "ciudad": "Barcelona",
   "periodo": { "desde": "2025-11-01", "hasta": "2026-05-01" },
-  "total_pisos_analizados": 4821,
-  "precio_mes": {
+  "totalPisosAnalizados": 4821,
+  "precioMes": {
     "media": 1423.50,
     "mediana": 1280.00,
     "min": 650.00,
     "max": 6500.00,
-    "percentil_25": 950.00,
-    "percentil_75": 1800.00
+    "percentil25": 950.00,
+    "percentil75": 1800.00
   },
-  "precio_m2": {
+  "precioM2": {
     "media": 17.30,
     "mediana": 16.10
   }
@@ -153,36 +170,36 @@ curl "https://rentapi-b6gc.onrender.com/api/v1/stats/ciudad/barcelona?habitacion
 ### Comparar ciudades
 
 ```bash
-curl "https://rentapi-b6gc.onrender.com/api/v1/stats/comparar?zonas=barcelona,madrid,valencia&tipo=ciudad" \
+curl "https://rentapi-tuaq.onrender.com/api/v1/stats/comparar?zonas=barcelona,madrid,valencia&tipo=ciudad" \
   -H "X-API-Key: tu_api_key"
 ```
 
 ```json
 {
   "comparativa": [
-    { "zona": "Barcelona", "precio_medio_m2": 17.30, "precio_medio_mes": 1423 },
-    { "zona": "Madrid",    "precio_medio_m2": 15.80, "precio_medio_mes": 1310 },
-    { "zona": "Valencia",  "precio_medio_m2": 10.20, "precio_medio_mes": 890  }
+    { "zona": "Barcelona", "precioMedioM2": 17.30, "precioMedioMes": 1423 },
+    { "zona": "Madrid",    "precioMedioM2": 15.80, "precioMedioMes": 1310 },
+    { "zona": "Valencia",  "precioMedioM2": 10.20, "precioMedioMes": 890  }
   ],
-  "zona_mas_cara": "Barcelona",
-  "zona_mas_barata": "Valencia"
+  "zonaMasCara": "Barcelona",
+  "zonaMasBarata": "Valencia"
 }
 ```
 
 ### Evaluar un piso
 
 ```bash
-curl "https://rentapi-b6gc.onrender.com/api/v1/stats/evaluar?ciudad=barcelona&barrio=gracia&precio=1800&habitaciones=2" \
+curl "https://rentapi-tuaq.onrender.com/api/v1/stats/evaluar?ciudad=barcelona&barrio=gracia&precio=1800&habitaciones=2" \
   -H "X-API-Key: tu_api_key"
 ```
 
 ```json
 {
-  "precio_consultado": 1800,
-  "precio_medio_zona": 1530,
+  "precioConsultado": 1800,
+  "precioMedioZona": 1530,
   "valoracion": "por_encima",
-  "diferencia_porcentaje": "+17.6%",
-  "percentil_zona": 76,
+  "diferenciaPorcentaje": "+17.6%",
+  "percentilZona": 76,
   "recomendacion": "Este precio está un 17% por encima de la media del barrio para pisos de 2 habitaciones en Gràcia."
 }
 ```
@@ -203,6 +220,7 @@ Cuando se supera el límite, la API devuelve `429 Too Many Requests`.
 ## Ejecutar en local
 
 ### Requisitos
+- JDK 17 (solo para compilar o ejecutar los tests sin Docker)
 - Docker y Docker Compose
 - Cuenta en Supabase (o PostgreSQL local)
 
@@ -213,9 +231,7 @@ Cuando se supera el límite, la API devuelve `429 Too Many Requests`.
 git clone https://github.com/Pau-Balsach/rentapi.git
 cd rentapi
 
-# 2. Crea el archivo de configuración
-cp src/main/resources/application.properties.example src/main/resources/application.properties
-# Edita application.properties con tus credenciales de Supabase
+# 2. Define las credenciales de la base de datos (ver docker-compose.yml y la tabla de variables)
 
 # 3. Levanta con Docker Compose
 docker-compose up --build
