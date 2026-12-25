@@ -1,6 +1,7 @@
 package com.rentapi.rentapi.repository;
 
 import com.rentapi.rentapi.model.Piso;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +16,25 @@ import java.util.Optional;
 public interface PisoRepository extends JpaRepository<Piso, Long> {
 
     Optional<Piso> findByFuenteAndFuenteId(String fuente, String fuenteId);
+
+    // Para las alertas: habitacionesMin y metrosMin a 0 significan "sin filtro"
+    @Query("""
+        SELECT p FROM Piso p
+        WHERE p.ciudad.id = :ciudadId
+          AND p.activo = true
+          AND p.precioMes <= :precioMax
+          AND (:habitacionesMin = 0 OR p.habitaciones >= :habitacionesMin)
+          AND (:metrosMin = 0 OR p.metrosCuadrados >= :metrosMin)
+          AND (:todaLaCiudad = true OR p.barrio.id IN :barrioIds)
+        ORDER BY p.createdAt DESC, p.id DESC
+    """)
+    List<Piso> findCoincidencias(@Param("ciudadId") Long ciudadId,
+                                 @Param("precioMax") BigDecimal precioMax,
+                                 @Param("habitacionesMin") short habitacionesMin,
+                                 @Param("metrosMin") int metrosMin,
+                                 @Param("todaLaCiudad") boolean todaLaCiudad,
+                                 @Param("barrioIds") java.util.Collection<Long> barrioIds,
+                                 Pageable pageable);
 
     // ─────────────────────────────────────────────────────────────
     // QUERIES EXISTENTES — estadísticas agregadas

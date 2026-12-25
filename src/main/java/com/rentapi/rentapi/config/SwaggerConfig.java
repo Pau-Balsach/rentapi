@@ -29,6 +29,15 @@ public class SwaggerConfig {
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)
                                 .name("X-API-Key")
-                                .description("API Key obtenida al registrarse en POST /auth/register")));
+                                .description("API Key obtenida al registrarse en POST /auth/register"))
+                        .addSecuritySchemes("deviceToken", new SecurityScheme()
+                                .type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.HEADER)
+                                .name("X-Device-Token")
+                                .description("Token devuelto por POST /app/dispositivos"))
+                        .addSecuritySchemes("internalSecret", new SecurityScheme()
+                                .type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.HEADER)
+                                .name("X-Internal-Secret")));
     }
 }

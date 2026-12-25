@@ -62,6 +62,8 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
         return path.startsWith("/api/v1/auth/register")
                 || path.startsWith("/api/v1/geo/")
                 || path.startsWith("/api/v1/health")
+                || path.startsWith("/api/v1/app/")
+                || path.startsWith("/api/v1/internal/")
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs");
     }
