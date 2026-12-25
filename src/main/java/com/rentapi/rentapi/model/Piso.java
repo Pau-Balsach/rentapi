@@ -75,6 +75,10 @@ public class Piso {
     @Builder.Default
     private Boolean activo = true;
 
+    // Enlace al anuncio en el portal (lo rellena el scraper)
+    @Column
+    private String url;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
