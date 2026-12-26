@@ -52,6 +52,23 @@ public class DispositivoService {
         return dispositivo;
     }
 
+    public void guardarTokenPush(Dispositivo dispositivo, String tokenPush) {
+        if (tokenPush == null || !tokenPush.matches("Expo(nent)?PushToken\\[[A-Za-z0-9_-]{1,200}]")) {
+            throw new IllegalArgumentException("Token push no válido");
+        }
+        if (tokenPush.equals(dispositivo.getTokenPush())) {
+            return;
+        }
+        // El primer registro no debe disparar los avisos acumulados; quedan en el historial
+        if (dispositivo.getTokenPush() == null) {
+            repo.descartarPendientes(dispositivo.getId());
+        }
+        // Un móvil reinstalado no debe recibir los avisos por duplicado
+        repo.olvidarTokenPush(tokenPush);
+        dispositivo.setTokenPush(tokenPush);
+        repo.save(dispositivo);
+    }
+
     static String hash(String token) {
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
