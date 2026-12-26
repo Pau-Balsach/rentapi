@@ -10,7 +10,7 @@
 
 **API REST pública y open source de estadísticas del mercado de alquiler en España.**
 
-RentAPI agrega datos de portales inmobiliarios (Idealista, Habitaclia) y los transforma en estadísticas limpias y estructuradas: precios medios, tendencias mensuales, rankings por ciudad y barrio, y evaluación de pisos concretos.
+RentAPI agrega datos de portales inmobiliarios (Idealista, Habitaclia), principalmente de Cataluña, y los transforma en estadísticas limpias y estructuradas: precios medios, tendencias mensuales, rankings por ciudad y barrio, y evaluación de pisos concretos.
 
 > 🌐 **API Live:** https://rentapi-tuaq.onrender.com
 > 📖 **Swagger UI:** https://rentapi-tuaq.onrender.com/swagger-ui/index.html
@@ -24,7 +24,7 @@ Los portales inmobiliarios muestran pisos individuales pero no ofrecen:
 - Historial de precios accesible por zona
 - Agregación por barrio con percentiles y tendencias
 
-RentAPI cubre ese hueco. No devuelve listados de pisos — devuelve **inteligencia de mercado**.
+RentAPI cubre ese hueco. Su foco es la **inteligencia de mercado**; además ofrece listados de anuncios activos y alertas de precio.
 
 ---
 
@@ -36,6 +36,27 @@ RentAPI cubre ese hueco. No devuelve listados de pisos — devuelve **inteligenc
 
 ---
 
+## El proyecto RentAPI
+
+```
+Portales ──► rentapi-scrapper ──► PostgreSQL (Supabase) ◄──► rentapi (API en Render)
+                    │                                            │        │
+                    └──── "procesa las alertas" ────────────────►│        ├──► rentapi-web
+                                                                 │        └──► rentapi-app
+                                                                 └── Expo Push ──► móvil
+```
+
+| Repositorio | Función |
+|---|---|
+| [rentapi-scrapper](https://github.com/Pau-Balsach/rentapi-scrapper) | Recoge los anuncios y los guarda en la base de datos (repositorio privado) |
+| **rentapi** (este) | API REST: estadísticas, anuncios, alertas y notificaciones |
+| [rentapi-web](https://github.com/Pau-Balsach/rentapi-web) | Web con mapa, comparador y ranking |
+| [rentapi-app](https://github.com/Pau-Balsach/rentapi-app) | App Android de alertas de precio (repositorio privado) |
+
+**Qué hace este repositorio:** es la única pieza que sirve datos a los clientes. Lee lo que escribe el scraper, atiende a la web y a la app, cruza los anuncios nuevos o rebajados con las alertas y envía las notificaciones.
+
+---
+
 ## Stack tecnológico
 
 | Capa | Tecnología |
@@ -43,9 +64,9 @@ RentAPI cubre ese hueco. No devuelve listados de pisos — devuelve **inteligenc
 | Backend | Java 17 + Spring Boot 3 |
 | Base de datos | PostgreSQL via Supabase |
 | ORM | Spring Data JPA + Hibernate |
-| Scraping | Jsoup |
+| Notificaciones | Expo Push API (FCM en Android) |
 | Autenticación | API Key propia (header `X-API-Key`) |
-| Rate limiting | Bucket4j + tabla `api_usage_log` |
+| Rate limiting | Por API Key (tabla `api_usage_log`) y por dispositivo en la app |
 | Documentación | Swagger UI via springdoc-openapi |
 | Testing | JUnit 5 + Mockito + JaCoCo |
 | CI/CD | GitHub Actions |
@@ -128,6 +149,28 @@ Resúmenes para pintar el frontend con una sola petición. Cada fila lleva su ú
 |--------|----------|------|-------------|
 | `GET` | `/api/v1/web/ciudades` | Sí | `{ mes, ciudades: [{ slug, nombre, mes, precioMedio, precioMedioM2, totalMuestras }] }` |
 | `GET` | `/api/v1/web/barrios` | Sí | `{ mes, barrios: [{ ciudadSlug, slug, nombre, mes, precioMedio, precioMedioM2, totalMuestras }] }`. Admite `?ciudad={slug}` |
+
+### App de alertas
+
+La app no usa API Key: se registra una vez con un código de invitación y recibe un token propio (cabecera `X-Device-Token`).
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| `POST` | `/api/v1/app/dispositivos` | Registra un dispositivo con el código de invitación |
+| `PUT` | `/api/v1/app/dispositivos/push` | Guarda el token de notificaciones |
+| `GET` `POST` | `/api/v1/app/alertas` | Lista y crea alertas |
+| `PUT` `DELETE` | `/api/v1/app/alertas/{id}` | Edita, pausa o borra una alerta |
+| `GET` | `/api/v1/app/alertas/{id}/coincidencias` | Anuncios activos que ya la cumplen |
+| `GET` | `/api/v1/app/notificaciones` | Historial de avisos |
+
+### Internos
+
+Protegidos con la cabecera `X-Internal-Secret`; los llaman los workflows del scraper.
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| `POST` | `/api/v1/internal/alertas/procesar` | Cruza los eventos nuevos con las alertas y envía los avisos |
+| `POST` | `/api/v1/internal/vigilancia` | Avisa si un portal lleva horas sin datos y envía lo pendiente |
 
 ### Sistema
 
@@ -248,6 +291,16 @@ docker-compose up --build
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base de datos |
 | `SPRING_DATASOURCE_PASSWORD` | Password de la base de datos |
 
+Para las alertas (opcionales; sin las dos primeras, esas funciones quedan desactivadas):
+
+| Variable | Descripción | Por defecto |
+|----------|-------------|-------------|
+| `APP_INVITE_CODE` | Código para registrar la app | — |
+| `APP_INTERNAL_SECRET` | Secreto de los endpoints internos | — |
+| `APP_SILENCIO_DESDE` / `APP_SILENCIO_HASTA` | Horas sin notificaciones (Madrid) | `23` / `8` |
+| `APP_MAX_PUSH_DIA` | Máximo de notificaciones al día por móvil | `10` |
+| `APP_HORAS_SIN_DATOS` | Horas sin anuncios antes de avisar | `12` |
+
 ---
 
 ## Tests
@@ -265,7 +318,7 @@ mvn verify
 
 ## Nota legal
 
-El scraping de portales como Idealista o Habitaclia puede estar restringido en sus Términos de Servicio. Este proyecto es de carácter **educativo y de portfolio**. El scraping se realiza de forma respetuosa: delays entre peticiones, sin sobrecargar servidores, respetando `robots.txt` en la medida de lo posible. El autor asume la responsabilidad del uso.
+El scraping de portales como Idealista o Habitaclia puede estar restringido en sus Términos de Servicio. Este proyecto es de carácter **educativo y de portfolio**. El scraping debe mantenerse a un ritmo bajo, sin sobrecargar los servidores. El autor asume la responsabilidad del uso.
 
 ---
 
@@ -277,4 +330,4 @@ El scraping de portales como Idealista o Habitaclia puede estar restringido en s
 
 ## Licencia
 
-[MIT](LICENSE)
+MIT
