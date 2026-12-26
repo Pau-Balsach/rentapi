@@ -6,12 +6,12 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-final class Secretos {
+public final class Secretos {
 
     private Secretos() {}
 
     // Sin secreto configurado, la función queda desactivada
-    static void exigir(String esperado, String recibido) {
+    public static void exigir(String esperado, String recibido) {
         if (esperado == null || esperado.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Función no configurada");
         }
