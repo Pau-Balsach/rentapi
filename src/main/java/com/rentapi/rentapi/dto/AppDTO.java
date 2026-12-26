@@ -10,6 +10,9 @@ public class AppDTO {
 
     public record RegistroResponse(String token) {}
 
+    // Token de Expo Push del móvil
+    public record PushRequest(String token) {}
+
     // barrios: slugs; vacío o null = toda la ciudad. activa: null = true
     public record AlertaRequest(String ciudad, List<String> barrios, BigDecimal precioMax,
                                 Short habitacionesMin, Integer metrosMin, Boolean activa) {}

@@ -30,6 +30,14 @@ public class AppController {
         return new AppDTO.RegistroResponse(dispositivos.registrar(request.codigo()));
     }
 
+    @PutMapping("/dispositivos/push")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Guarda el token push del dispositivo", security = @SecurityRequirement(name = "deviceToken"))
+    public void push(@RequestHeader(value = TOKEN, required = false) String token,
+                     @RequestBody AppDTO.PushRequest request) {
+        dispositivos.guardarTokenPush(dispositivos.autenticar(token), request.token());
+    }
+
     @GetMapping("/alertas")
     @Operation(summary = "Lista las alertas", security = @SecurityRequirement(name = "deviceToken"))
     public List<AppDTO.AlertaResponse> listar(@RequestHeader(value = TOKEN, required = false) String token) {
