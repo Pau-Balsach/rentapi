@@ -62,13 +62,16 @@ public class GeoService {
     }
 
     public List<GeoDTO.BarrioDTO> getBarrios(String ciudadSlug) {
+        Map<Long, Long> pisos = barrioRepo.contarPisosActivosPorBarrio(ciudadSlug).stream()
+                .collect(Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
+
         return barrioRepo.findByCiudad_Slug(ciudadSlug).stream()
                 .map(b -> new GeoDTO.BarrioDTO(
                         b.getId(),
                         b.getNombre(),
                         b.getSlug(),
                         b.getCiudad() != null ? b.getCiudad().getNombre() : null,
-                        barrioRepo.countPisosActivosByBarrioId(b.getId())))
+                        pisos.getOrDefault(b.getId(), 0L)))
                 .toList();
     }
 }
