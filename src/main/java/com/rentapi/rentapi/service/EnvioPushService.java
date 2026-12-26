@@ -3,6 +3,7 @@ package com.rentapi.rentapi.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -11,6 +12,8 @@ import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -34,14 +37,38 @@ public class EnvioPushService {
     private final JdbcTemplate jdbc;
     private final RestClient http;
 
+    private static final ZoneId ZONA = ZoneId.of("Europe/Madrid");
+
+    private final Clock reloj;
+    private final int silencioDesde;
+    private final int silencioHasta;
+    private final int maximoDiario;
+
     @Autowired
-    public EnvioPushService(JdbcTemplate jdbc) {
-        this(jdbc, RestClient.builder().requestFactory(conTiempoLimite()));
+    public EnvioPushService(JdbcTemplate jdbc,
+                            @Value("${APP_SILENCIO_DESDE:23}") int silencioDesde,
+                            @Value("${APP_SILENCIO_HASTA:8}") int silencioHasta,
+                            @Value("${APP_MAX_PUSH_DIA:10}") int maximoDiario) {
+        this(jdbc, RestClient.builder().requestFactory(conTiempoLimite()), Clock.systemUTC(),
+                silencioDesde, silencioHasta, maximoDiario);
     }
 
-    EnvioPushService(JdbcTemplate jdbc, RestClient.Builder builder) {
+    EnvioPushService(JdbcTemplate jdbc, RestClient.Builder builder, Clock reloj,
+                     int silencioDesde, int silencioHasta, int maximoDiario) {
         this.jdbc = jdbc;
         this.http = builder.baseUrl(EXPO).build();
+        this.reloj = reloj;
+        this.silencioDesde = silencioDesde;
+        this.silencioHasta = silencioHasta;
+        this.maximoDiario = maximoDiario;
+    }
+
+    /** Hora de Madrid en la que no se molesta. Desde = hasta desactiva el silencio. */
+    boolean enSilencio() {
+        int hora = reloj.instant().atZone(ZONA).getHour();
+        return silencioDesde <= silencioHasta
+                ? hora >= silencioDesde && hora < silencioHasta
+                : hora >= silencioDesde || hora < silencioHasta;
     }
 
     private static SimpleClientHttpRequestFactory conTiempoLimite() {
@@ -66,6 +93,11 @@ public class EnvioPushService {
         jdbc.update("UPDATE notificaciones SET estado = 'DESCARTADA' "
                 + "WHERE estado = 'PENDIENTE' AND created_at < now() - interval '24 hours'");
 
+        // Lo que no sale ahora sigue pendiente para la siguiente tanda
+        if (enSilencio()) {
+            return;
+        }
+
         List<Pendiente> pendientes = jdbc.query("""
                 SELECT n.id, n.alerta_id, d.id AS dispositivo_id, d.token_push, n.tipo, n.precio,
                        c.nombre AS ciudad, b.nombre AS barrio, p.url
@@ -81,7 +113,7 @@ public class EnvioPushService {
                 rs.getLong("dispositivo_id"), rs.getString("token_push"), rs.getString("tipo"),
                 rs.getBigDecimal("precio"), rs.getString("ciudad"), rs.getString("barrio"), rs.getString("url")));
 
-        List<Envio> envios = agrupar(pendientes);
+        List<Envio> envios = hastaElMaximo(agrupar(pendientes), enviadosHoy());
         // Expo admite hasta 100 mensajes por petición
         for (int i = 0; i < envios.size(); i += 100) {
             List<Envio> lote = envios.subList(i, Math.min(i + 100, envios.size()));
@@ -94,6 +126,48 @@ public class EnvioPushService {
                 anotar(lote.get(j), tickets.get(j));
             }
         }
+    }
+
+    private Map<Long, Integer> enviadosHoy() {
+        Map<Long, Integer> enviados = new HashMap<>();
+        jdbc.query("SELECT dispositivo_id, COUNT(*) AS total FROM push_tickets WHERE created_at >= "
+                        + "date_trunc('day', now() AT TIME ZONE 'Europe/Madrid') AT TIME ZONE 'Europe/Madrid' "
+                        + "GROUP BY dispositivo_id",
+                rs -> {
+                    enviados.put(rs.getLong("dispositivo_id"), rs.getInt("total"));
+                });
+        return enviados;
+    }
+
+    private List<Envio> hastaElMaximo(List<Envio> envios, Map<Long, Integer> enviados) {
+        List<Envio> admitidos = new ArrayList<>();
+        for (Envio envio : envios) {
+            int llevados = enviados.getOrDefault(envio.dispositivoId(), 0);
+            if (llevados < maximoDiario) {
+                admitidos.add(envio);
+                enviados.put(envio.dispositivoId(), llevados + 1);
+            }
+        }
+        return admitidos;
+    }
+
+    /** Aviso sobre el propio sistema, a todos los móviles; no cuenta para el máximo diario. */
+    boolean avisarATodos(String titulo, String texto) {
+        Map<Long, String> moviles = new LinkedHashMap<>();
+        jdbc.query("SELECT id, token_push FROM dispositivos WHERE activo AND token_push IS NOT NULL",
+                rs -> {
+                    moviles.put(rs.getLong("id"), rs.getString("token_push"));
+                });
+        if (moviles.isEmpty()) {
+            return false;
+        }
+        http.post().uri("/send")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(moviles.values().stream()
+                        .map(token -> mensaje(token, titulo, texto, Map.of("pantalla", "avisos")))
+                        .toList())
+                .retrieve().toBodilessEntity();
+        return true;
     }
 
     private void anotar(Envio envio, JsonNode ticket) {
@@ -109,10 +183,11 @@ public class EnvioPushService {
 
     // Expo tarda unos minutos en saber si Google entregó el aviso; se mira en la siguiente tanda
     private void revisarRecibos() {
-        jdbc.update("DELETE FROM push_tickets WHERE created_at < now() - interval '24 hours'");
+        // Se guardan dos días porque también sirven para contar lo enviado hoy
+        jdbc.update("DELETE FROM push_tickets WHERE created_at < now() - interval '48 hours'");
         Map<String, Long> tickets = new LinkedHashMap<>();
         jdbc.query("SELECT id, dispositivo_id FROM push_tickets "
-                        + "WHERE created_at < now() - interval '15 minutes' LIMIT 1000",
+                        + "WHERE NOT revisado AND created_at < now() - interval '15 minutes' LIMIT 1000",
                 rs -> {
                     tickets.put(rs.getString("id"), rs.getLong("dispositivo_id"));
                 });
@@ -134,7 +209,7 @@ public class EnvioPushService {
             if (!"ok".equals(recibo.getValue().path("status").asText())) {
                 tratarError(recibo.getValue(), dispositivo);
             }
-            jdbc.update("DELETE FROM push_tickets WHERE id = ?", recibo.getKey());
+            jdbc.update("UPDATE push_tickets SET revisado = true WHERE id = ?", recibo.getKey());
         });
     }
 

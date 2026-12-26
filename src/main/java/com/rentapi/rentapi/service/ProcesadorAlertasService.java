@@ -27,6 +27,22 @@ public class ProcesadorAlertasService {
               AND (NOT EXISTS (SELECT 1 FROM alerta_barrios b WHERE b.alerta_id = a.id)
                    OR EXISTS (SELECT 1 FROM alerta_barrios b
                               WHERE b.alerta_id = a.id AND b.barrio_id = p.barrio_id))
+              -- El mismo piso en dos portales: misma zona, precio, metros y habitaciones.
+              -- Si entran a la vez se queda Idealista; si falta algún dato no se unen.
+              AND NOT EXISTS (SELECT 1 FROM ev e2
+                              JOIN pisos g ON g.id = e2.piso_id AND g.activo
+                              WHERE g.fuente > p.fuente AND e2.precio = ev.precio
+                                AND g.ciudad_id = p.ciudad_id AND g.barrio_id = p.barrio_id
+                                AND g.metros_cuadrados = p.metros_cuadrados
+                                AND g.habitaciones = p.habitaciones)
+              AND NOT EXISTS (SELECT 1 FROM notificaciones n
+                              JOIN pisos g ON g.id = n.piso_id
+                              WHERE n.alerta_id = a.id AND n.precio = ev.precio
+                                AND n.created_at > now() - interval '30 days'
+                                AND g.fuente <> p.fuente
+                                AND g.ciudad_id = p.ciudad_id AND g.barrio_id = p.barrio_id
+                                AND g.metros_cuadrados = p.metros_cuadrados
+                                AND g.habitaciones = p.habitaciones)
             ON CONFLICT (alerta_id, piso_id, precio) DO NOTHING
             RETURNING id
         )

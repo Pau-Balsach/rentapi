@@ -8,6 +8,9 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,11 +61,29 @@ class EnvioPushServiceTest {
                                  {"status":"error","message":"x","details":{"error":"DeviceNotRegistered"}}]}
                         """, MediaType.APPLICATION_JSON));
 
-        new EnvioPushService(jdbc, builder).enviarPendientes();
+        servicio(jdbc, builder, "2026-12-26T12:00:00Z").enviarPendientes();
 
         expo.verify();
         verify(jdbc).update("UPDATE notificaciones SET estado = 'ENVIADA' WHERE id = ?", 1L);
         verify(jdbc, never()).update("UPDATE notificaciones SET estado = 'ENVIADA' WHERE id = ?", 2L);
         verify(jdbc).update("UPDATE dispositivos SET token_push = NULL WHERE id = ?", 9L);
+    }
+
+    private static EnvioPushService servicio(JdbcTemplate jdbc, RestClient.Builder builder, String ahora) {
+        return new EnvioPushService(jdbc, builder, Clock.fixed(Instant.parse(ahora), ZoneOffset.UTC), 23, 8, 10);
+    }
+
+    @Test
+    void deNocheNoSeEnviaNada() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer expo = MockRestServiceServer.bindTo(builder).build();
+
+        // 22:30 UTC son las 23:30 en Madrid
+        servicio(jdbc, builder, "2026-12-26T22:30:00Z").enviarPendientes();
+
+        expo.verify();
+        assertThat(servicio(jdbc, builder, "2026-12-26T06:59:00Z").enSilencio()).isTrue();
+        assertThat(servicio(jdbc, builder, "2026-12-26T07:00:00Z").enSilencio()).isFalse();
     }
 }
