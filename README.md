@@ -6,7 +6,6 @@
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
 
 **API REST pública y open source de estadísticas del mercado de alquiler en España.**
 
@@ -48,10 +47,10 @@ Portales ──► rentapi-scrapper ──► PostgreSQL (Supabase) ◄──►
 
 | Repositorio | Función |
 |---|---|
-| [rentapi-scrapper](https://github.com/Pau-Balsach/rentapi-scrapper) | Recoge los anuncios y los guarda en la base de datos (repositorio privado) |
+| [rentapi-scrapper](https://github.com/Pau-Balsach/rentapi-scrapper) 🔒 (privado) | Recoge los anuncios y los guarda en la base de datos |
 | **rentapi** (este) | API REST: estadísticas, anuncios, alertas y notificaciones |
 | [rentapi-web](https://github.com/Pau-Balsach/rentapi-web) | Web con mapa, comparador y ranking |
-| [rentapi-app](https://github.com/Pau-Balsach/rentapi-app) | App Android de alertas de precio (repositorio privado) |
+| [rentapi-app](https://github.com/Pau-Balsach/rentapi-app) 🔒 (privado) | App Android de alertas de precio |
 
 **Qué hace este repositorio:** es la única pieza que sirve datos a los clientes. Lee lo que escribe el scraper, atiende a la web y a la app, cruza los anuncios nuevos o rebajados con las alertas y envía las notificaciones.
 
@@ -326,8 +325,3 @@ El scraping de portales como Idealista o Habitaclia puede estar restringido en s
 
 **Pau Balsach** — [Portfolio](https://paubalsach-portfolio.netlify.app)
 
----
-
-## Licencia
-
-MIT
