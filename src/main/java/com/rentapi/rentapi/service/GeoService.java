@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -46,13 +48,16 @@ public class GeoService {
                 ? ciudadRepo.findByProvincia_Slug(provinciaSlug)
                 : ciudadRepo.findAll();
 
+        Map<Long, Long> barrios = ciudadRepo.contarBarriosPorCiudad().stream()
+                .collect(Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
+
         return ciudades.stream()
                 .map(c -> new GeoDTO.CiudadDTO(
                         c.getId(),
                         c.getNombre(),
                         c.getSlug(),
                         c.getProvincia() != null ? c.getProvincia().getNombre() : null,
-                        ciudadRepo.countBarriosByCiudadId(c.getId())))
+                        barrios.getOrDefault(c.getId(), 0L)))
                 .toList();
     }
 

@@ -109,7 +109,7 @@ class GeoServiceTest {
     @Test
     void getCiudades_conFiltro_filtraPorProvincia() {
         when(ciudadRepo.findByProvincia_Slug("barcelona")).thenReturn(List.of(ciudadBcn));
-        when(ciudadRepo.countBarriosByCiudadId(1L)).thenReturn(73L);
+        when(ciudadRepo.contarBarriosPorCiudad()).thenReturn(List.<Object[]>of(new Object[]{1L, 73L}));
 
         List<GeoDTO.CiudadDTO> result = geoService.getCiudades("barcelona");
 
@@ -122,7 +122,6 @@ class GeoServiceTest {
     @Test
     void getCiudades_sinFiltro_devuelveTodas() {
         when(ciudadRepo.findAll()).thenReturn(List.of(ciudadBcn));
-        when(ciudadRepo.countBarriosByCiudadId(any())).thenReturn(0L);
 
         List<GeoDTO.CiudadDTO> result = geoService.getCiudades(null);
 
@@ -133,7 +132,7 @@ class GeoServiceTest {
     @Test
     void getCiudades_incluyeConteoBarrios() {
         when(ciudadRepo.findAll()).thenReturn(List.of(ciudadBcn));
-        when(ciudadRepo.countBarriosByCiudadId(1L)).thenReturn(42L);
+        when(ciudadRepo.contarBarriosPorCiudad()).thenReturn(List.<Object[]>of(new Object[]{1L, 42L}));
 
         List<GeoDTO.CiudadDTO> result = geoService.getCiudades(null);
 
