@@ -21,7 +21,8 @@ public interface BarrioRepository extends JpaRepository<Barrio, Long> {
     // Usado en StatsService.getStatsBarrio() y evaluar()
     Optional<Barrio> findBySlugAndCiudad_Slug(String slug, String ciudadSlug);
 
-    // Usado en GeoService.getBarrios() para el campo pisos_indexados
-    @Query("SELECT COUNT(p) FROM Piso p WHERE p.barrio.id = :barrioId AND p.activo = true")
-    Long countPisosActivosByBarrioId(@Param("barrioId") Long barrioId);
+    // Pisos activos de todos los barrios de una ciudad en una sola consulta: [barrioId, total]
+    @Query("SELECT p.barrio.id, COUNT(p) FROM Piso p "
+            + "WHERE p.barrio.ciudad.slug = :ciudadSlug AND p.activo = true GROUP BY p.barrio.id")
+    List<Object[]> contarPisosActivosPorBarrio(@Param("ciudadSlug") String ciudadSlug);
 }

@@ -144,7 +144,7 @@ class GeoServiceTest {
     @Test
     void getBarrios_devuelveBarriosDeCiudad() {
         when(barrioRepo.findByCiudad_Slug("barcelona")).thenReturn(List.of(gracia));
-        when(barrioRepo.countPisosActivosByBarrioId(10L)).thenReturn(342L);
+        when(barrioRepo.contarPisosActivosPorBarrio("barcelona")).thenReturn(List.<Object[]>of(new Object[]{10L, 342L}));
 
         List<GeoDTO.BarrioDTO> result = geoService.getBarrios("barcelona");
 
@@ -166,7 +166,6 @@ class GeoServiceTest {
     @Test
     void getBarrios_incluyeNombreCiudad() {
         when(barrioRepo.findByCiudad_Slug("barcelona")).thenReturn(List.of(gracia));
-        when(barrioRepo.countPisosActivosByBarrioId(any())).thenReturn(0L);
 
         List<GeoDTO.BarrioDTO> result = geoService.getBarrios("barcelona");
 
