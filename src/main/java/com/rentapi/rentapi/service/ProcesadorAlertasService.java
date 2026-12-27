@@ -14,6 +14,8 @@ public class ProcesadorAlertasService {
         WITH ev AS (
             UPDATE pisos_eventos SET procesado = true WHERE NOT procesado
             RETURNING piso_id, tipo, precio, fecha
+        ), baratos AS (
+            SELECT piso_id FROM pisos_desviacion WHERE desviacion < -5
         ), nuevas AS (
             INSERT INTO notificaciones (alerta_id, piso_id, tipo, precio)
             SELECT a.id, p.id, ev.tipo, ev.precio
@@ -24,6 +26,7 @@ public class ProcesadorAlertasService {
               AND ev.fecha >= a.created_at
               AND (a.habitaciones_min IS NULL OR p.habitaciones >= a.habitaciones_min)
               AND (a.metros_min IS NULL OR p.metros_cuadrados >= a.metros_min)
+              AND (NOT a.solo_bajo_mediana OR p.id IN (SELECT piso_id FROM baratos))
               AND (NOT EXISTS (SELECT 1 FROM alerta_barrios b WHERE b.alerta_id = a.id)
                    OR EXISTS (SELECT 1 FROM alerta_barrios b
                               WHERE b.alerta_id = a.id AND b.barrio_id = p.barrio_id))

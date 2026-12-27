@@ -30,6 +30,7 @@ public class AlertaService {
     private final CiudadRepository ciudadRepo;
     private final BarrioRepository barrioRepo;
     private final PisoRepository pisoRepo;
+    private final DesviacionService desviaciones;
 
     @Transactional(readOnly = true)
     public List<AppDTO.AlertaResponse> listar(Long dispositivoId) {
@@ -63,7 +64,7 @@ public class AlertaService {
     public List<AppDTO.AnuncioResponse> coincidencias(Long dispositivoId, Long id) {
         Alerta a = buscar(dispositivoId, id);
         boolean todaLaCiudad = a.getBarrioIds().isEmpty();
-        return pisoRepo.findCoincidencias(
+        List<Piso> candidatos = pisoRepo.findCoincidencias(
                         a.getCiudadId(),
                         a.getPrecioMax(),
                         a.getHabitacionesMin() == null ? (short) 0 : a.getHabitacionesMin(),
@@ -72,8 +73,14 @@ public class AlertaService {
                         todaLaCiudad ? Set.of(-1L) : a.getBarrioIds(),
                         // fecha_scraping se guarda en hora de Madrid
                         LocalDateTime.now(ZoneId.of("Europe/Madrid")).minusDays(DIAS_VISTO),
-                        PageRequest.of(0, 50))
-                .stream().map(this::toAnuncio).toList();
+                        // El filtro por mediana se aplica después: hay que pedir más de 50
+                        PageRequest.of(0, a.getSoloBajoMediana() ? 500 : 50));
+        Map<Long, Integer> d = desviaciones.de(candidatos.stream().map(Piso::getId).toList());
+        return candidatos.stream()
+                .filter(p -> !a.getSoloBajoMediana() || DesviacionService.porDebajo(d.get(p.getId())))
+                .limit(50)
+                .map(p -> toAnuncio(p, d.get(p.getId())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -85,10 +92,11 @@ public class AlertaService {
         List<Notificacion> lista = notificacionRepo.findTop100ByAlertaIdInOrderByIdDesc(alertas);
         Map<Long, Piso> pisos = pisoRepo.findAllById(lista.stream().map(Notificacion::getPisoId).toList())
                 .stream().collect(Collectors.toMap(Piso::getId, Function.identity()));
+        Map<Long, Integer> d = desviaciones.de(pisos.keySet());
         return lista.stream()
                 .map(n -> new AppDTO.NotificacionResponse(n.getId(), n.getAlertaId(), n.getTipo(),
                         n.getPrecio(), n.getEstado(), n.getCreatedAt(),
-                        pisos.containsKey(n.getPisoId()) ? toAnuncio(pisos.get(n.getPisoId())) : null))
+                        pisos.containsKey(n.getPisoId()) ? toAnuncio(pisos.get(n.getPisoId()), d.get(n.getPisoId())) : null))
                 .toList();
     }
 
@@ -119,6 +127,8 @@ public class AlertaService {
         alerta.setHabitacionesMin(r.habitacionesMin());
         alerta.setMetrosMin(r.metrosMin());
         alerta.setActiva(r.activa() == null || r.activa());
+        // Si no llega (versión antigua de la app) se conserva lo que había
+        if (r.soloBajoMediana() != null) alerta.setSoloBajoMediana(r.soloBajoMediana());
         alerta.getBarrioIds().clear();
         alerta.getBarrioIds().addAll(barrios);
     }
@@ -128,13 +138,15 @@ public class AlertaService {
         List<String> barrios = barrioRepo.findAllById(a.getBarrioIds()).stream()
                 .map(Barrio::getSlug).sorted().toList();
         return new AppDTO.AlertaResponse(a.getId(), ciudad, barrios, a.getPrecioMax(),
-                a.getHabitacionesMin(), a.getMetrosMin(), a.getActiva(), a.getCreatedAt());
+                a.getHabitacionesMin(), a.getMetrosMin(), a.getActiva(), a.getCreatedAt(),
+                a.getSoloBajoMediana());
     }
 
-    private AppDTO.AnuncioResponse toAnuncio(Piso p) {
+    private AppDTO.AnuncioResponse toAnuncio(Piso p, Integer desviacion) {
         return new AppDTO.AnuncioResponse(p.getId(), p.getFuente(),
                 p.getCiudad() != null ? p.getCiudad().getNombre() : null,
                 p.getBarrio() != null ? p.getBarrio().getNombre() : null,
-                p.getPrecioMes(), p.getMetrosCuadrados(), p.getHabitaciones(), p.getUrl());
+                p.getPrecioMes(), p.getMetrosCuadrados(), p.getHabitaciones(), p.getUrl(),
+                desviacion);
     }
 }

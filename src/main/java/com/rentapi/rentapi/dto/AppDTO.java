@@ -15,15 +15,16 @@ public class AppDTO {
 
     // barrios: slugs; vacío o null = toda la ciudad. activa: null = true
     public record AlertaRequest(String ciudad, List<String> barrios, BigDecimal precioMax,
-                                Short habitacionesMin, Integer metrosMin, Boolean activa) {}
+                                Short habitacionesMin, Integer metrosMin, Boolean activa,
+                                Boolean soloBajoMediana) {}
 
     public record AlertaResponse(Long id, String ciudad, List<String> barrios, BigDecimal precioMax,
                                  Short habitacionesMin, Integer metrosMin, boolean activa,
-                                 OffsetDateTime creada) {}
+                                 OffsetDateTime creada, boolean soloBajoMediana) {}
 
     public record AnuncioResponse(Long pisoId, String fuente, String ciudad, String barrio,
                                   BigDecimal precioMes, Integer metrosCuadrados, Short habitaciones,
-                                  String url) {}
+                                  String url, Integer desviacion) {}
 
     public record NotificacionResponse(Long id, Long alertaId, String tipo, BigDecimal precio,
                                        String estado, OffsetDateTime fecha, AnuncioResponse anuncio) {}

@@ -10,12 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class PisoService {
 
     private final PisoRepository pisoRepository;
+    private final DesviacionService desviaciones;
 
     // ─────────────────────────────────────────────────────────────
     // Pisos por ciudad
@@ -44,10 +46,15 @@ public class PisoService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No se encontraron pisos activos para el barrio: " + barrioSlug + " en " + ciudadSlug);
         }
+        Map<Long, Integer> d = desviaciones.de(pisos.stream().map(Piso::getId).toList());
         return PisoDTO.PisoListResponse.builder()
                 .total(pisos.size())
                 .filtroAplicado("ciudad=" + ciudadSlug + ", barrio=" + barrioSlug)
-                .pisos(pisos.stream().map(this::toResponse).toList())
+                .pisos(pisos.stream().map(p -> {
+                    PisoDTO.PisoResponse r = toResponse(p);
+                    r.setDesviacionBarrio(d.get(p.getId()));
+                    return r;
+                }).toList())
                 .build();
     }
 

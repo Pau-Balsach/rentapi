@@ -27,7 +27,7 @@ public class EnvioPushService {
     private static final int MAX_SUELTOS = 3;
 
     record Pendiente(long id, long alertaId, long dispositivoId, String token, String tipo,
-                     BigDecimal precio, String ciudad, String barrio, String url) {}
+                     BigDecimal precio, String ciudad, String barrio, String url, Integer desviacion) {}
 
     record Mensaje(String to, String title, String body, Map<String, String> data,
                    String channelId, String sound) {}
@@ -100,18 +100,20 @@ public class EnvioPushService {
 
         List<Pendiente> pendientes = jdbc.query("""
                 SELECT n.id, n.alerta_id, d.id AS dispositivo_id, d.token_push, n.tipo, n.precio,
-                       c.nombre AS ciudad, b.nombre AS barrio, p.url
+                       c.nombre AS ciudad, b.nombre AS barrio, p.url, pd.desviacion
                 FROM notificaciones n
                 JOIN alertas a ON a.id = n.alerta_id AND a.activa
                 JOIN dispositivos d ON d.id = a.dispositivo_id AND d.activo AND d.token_push IS NOT NULL
                 JOIN pisos p ON p.id = n.piso_id
                 JOIN ciudades c ON c.id = a.ciudad_id
                 LEFT JOIN barrios b ON b.id = p.barrio_id
+                LEFT JOIN pisos_desviacion pd ON pd.piso_id = p.id
                 WHERE n.estado = 'PENDIENTE'
                 ORDER BY n.id
                 """, (rs, i) -> new Pendiente(rs.getLong("id"), rs.getLong("alerta_id"),
                 rs.getLong("dispositivo_id"), rs.getString("token_push"), rs.getString("tipo"),
-                rs.getBigDecimal("precio"), rs.getString("ciudad"), rs.getString("barrio"), rs.getString("url")));
+                rs.getBigDecimal("precio"), rs.getString("ciudad"), rs.getString("barrio"), rs.getString("url"),
+                rs.getObject("desviacion", Integer.class)));
 
         List<Envio> envios = hastaElMaximo(agrupar(pendientes), enviadosHoy());
         // Expo admite hasta 100 mensajes por petición
@@ -232,6 +234,8 @@ public class EnvioPushService {
                 for (Pendiente p : grupo) {
                     String titulo = ("NUEVO".equals(p.tipo()) ? "Nuevo: " : "Ha bajado: ") + euros(p.precio()) + "/mes";
                     String lugar = p.barrio() == null ? p.ciudad() : p.barrio() + ", " + p.ciudad();
+                    String etiqueta = DesviacionService.etiqueta(p.desviacion());
+                    if (etiqueta != null) lugar += " · " + etiqueta;
                     Map<String, String> datos = p.url() == null
                             ? Map.of("pantalla", "avisos") : Map.of("url", p.url());
                     envios.add(new Envio(mensaje(p.token(), titulo, lugar, datos),
