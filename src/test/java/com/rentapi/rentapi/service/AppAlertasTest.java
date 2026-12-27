@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -37,6 +38,7 @@ class AppAlertasTest {
     @Mock private PisoRepository pisoRepo;
     @Mock private DispositivoRepository dispositivoRepo;
     @Mock private JdbcTemplate jdbc;
+    @Mock private DesviacionService desviaciones;
 
     @InjectMocks private AlertaService service;
 
@@ -46,7 +48,7 @@ class AppAlertasTest {
             .precioMes(new BigDecimal("700")).url("https://ejemplo/5").build();
 
     private static AppDTO.AlertaRequest peticion(String precio, List<String> barrios) {
-        return new AppDTO.AlertaRequest("girona", barrios, new BigDecimal(precio), (short) 2, null, null);
+        return new AppDTO.AlertaRequest("girona", barrios, new BigDecimal(precio), (short) 2, null, null, null);
     }
 
     private Alerta alerta() {
@@ -92,6 +94,21 @@ class AppAlertasTest {
 
         assertThat(service.coincidencias(9L, 3L)).extracting(AppDTO.AnuncioResponse::url)
                 .containsExactly("https://ejemplo/5");
+    }
+
+    @Test
+    void conSoloBajoMedianaSeQuitanLosDemas() {
+        Alerta alerta = alerta();
+        alerta.setSoloBajoMediana(true);
+        when(alertaRepo.findByIdAndDispositivoId(3L, 9L)).thenReturn(Optional.of(alerta));
+        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any(), any()))
+                .thenReturn(List.of(piso));
+        when(desviaciones.de(List.of(5L))).thenReturn(Map.of(5L, -3), Map.of(5L, -12), Map.of());
+
+        assertThat(service.coincidencias(9L, 3L)).isEmpty();
+        assertThat(service.coincidencias(9L, 3L)).extracting(AppDTO.AnuncioResponse::desviacion)
+                .containsExactly(-12);
+        assertThat(service.coincidencias(9L, 3L)).isEmpty();
     }
 
     @Test

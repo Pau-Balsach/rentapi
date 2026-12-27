@@ -23,7 +23,7 @@ class EnvioPushServiceTest {
 
     private static EnvioPushService.Pendiente pendiente(long id, String tipo, String precio) {
         return new EnvioPushService.Pendiente(id, 3L, 9L, "ExponentPushToken[abc]", tipo,
-                new BigDecimal(precio), "Girona", "Palau", "https://ejemplo/" + id);
+                new BigDecimal(precio), "Girona", "Palau", "https://ejemplo/" + id, null);
     }
 
     @Test

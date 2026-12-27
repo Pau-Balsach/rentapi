@@ -42,6 +42,10 @@ public class Alerta {
     @Builder.Default
     private Boolean activa = true;
 
+    @Column(name = "solo_bajo_mediana", nullable = false)
+    @Builder.Default
+    private Boolean soloBajoMediana = false;
+
     // Vacío = toda la ciudad
     @ElementCollection
     @CollectionTable(name = "alerta_barrios", joinColumns = @JoinColumn(name = "alerta_id"))

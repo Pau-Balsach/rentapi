@@ -30,6 +30,7 @@ public class PisoDTO {
         private Boolean permiteMascotas;
         private LocalDate fechaPublicacion;
         private LocalDateTime fechaScraping;
+        private Integer desviacionBarrio; // % sobre la mediana del barrio; null = sin datos
     }
 
     /**
