@@ -87,7 +87,7 @@ class AppAlertasTest {
     @Test
     void lasCoincidenciasLlevanElEnlace() {
         when(alertaRepo.findByIdAndDispositivoId(3L, 9L)).thenReturn(Optional.of(alerta()));
-        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any()))
+        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any(), any()))
                 .thenReturn(List.of(piso));
 
         assertThat(service.coincidencias(9L, 3L)).extracting(AppDTO.AnuncioResponse::url)

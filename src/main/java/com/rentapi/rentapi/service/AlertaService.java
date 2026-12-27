@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -17,6 +19,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AlertaService {
+
+    // Un anuncio que lleva más días sin verse puede estar retirado
+    private static final int DIAS_VISTO = 7;
 
     static final int MAX_ALERTAS = 20;
 
@@ -65,6 +70,8 @@ public class AlertaService {
                         a.getMetrosMin() == null ? 0 : a.getMetrosMin(),
                         todaLaCiudad,
                         todaLaCiudad ? Set.of(-1L) : a.getBarrioIds(),
+                        // fecha_scraping se guarda en hora de Madrid
+                        LocalDateTime.now(ZoneId.of("Europe/Madrid")).minusDays(DIAS_VISTO),
                         PageRequest.of(0, 50))
                 .stream().map(this::toAnuncio).toList();
     }
