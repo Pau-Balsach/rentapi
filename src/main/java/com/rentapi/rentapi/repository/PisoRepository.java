@@ -22,6 +22,8 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
         SELECT p FROM Piso p
         WHERE p.ciudad.id = :ciudadId
           AND p.activo = true
+          AND p.fechaScraping >= :vistoDesde
+          AND p.precioMes >= 300
           AND p.precioMes <= :precioMax
           AND (:habitacionesMin = 0 OR p.habitaciones >= :habitacionesMin)
           AND (:metrosMin = 0 OR p.metrosCuadrados >= :metrosMin)
@@ -34,6 +36,7 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
                                  @Param("metrosMin") int metrosMin,
                                  @Param("todaLaCiudad") boolean todaLaCiudad,
                                  @Param("barrioIds") java.util.Collection<Long> barrioIds,
+                                 @Param("vistoDesde") LocalDateTime vistoDesde,
                                  Pageable pageable);
 
     // ─────────────────────────────────────────────────────────────
@@ -71,7 +74,7 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
         WHERE p.ciudad_id = :ciudadId
           AND p.activo = true
           AND p.metros_cuadrados IS NOT NULL
-          AND p.metros_cuadrados > 0
+          AND p.metros_cuadrados BETWEEN 15 AND 600
           AND (CAST(:habitaciones AS smallint) IS NULL OR p.habitaciones = CAST(:habitaciones AS smallint))
           AND (CAST(:desde AS timestamp) IS NULL OR p.fecha_scraping >= CAST(:desde AS timestamp))
           AND (CAST(:hasta AS timestamp) IS NULL OR p.fecha_scraping <= CAST(:hasta AS timestamp))
@@ -113,7 +116,7 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
         WHERE p.barrio_id = :barrioId
           AND p.activo = true
           AND p.metros_cuadrados IS NOT NULL
-          AND p.metros_cuadrados > 0
+          AND p.metros_cuadrados BETWEEN 15 AND 600
           AND (CAST(:habitaciones AS smallint) IS NULL OR p.habitaciones = CAST(:habitaciones AS smallint))
           AND (CAST(:desde AS timestamp) IS NULL OR p.fecha_scraping >= CAST(:desde AS timestamp))
           AND (CAST(:hasta AS timestamp) IS NULL OR p.fecha_scraping <= CAST(:hasta AS timestamp))
