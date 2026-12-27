@@ -1,6 +1,8 @@
 package com.rentapi.rentapi.controller;
 
 import com.rentapi.rentapi.dto.AppDTO;
+import com.rentapi.rentapi.dto.PresupuestoDTO;
+import com.rentapi.rentapi.service.PresupuestoService;
 import com.rentapi.rentapi.service.AlertaService;
 import com.rentapi.rentapi.service.DispositivoService;
 import com.rentapi.rentapi.service.SeguimientoService;
@@ -11,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -24,6 +27,7 @@ public class AppController {
     private final DispositivoService dispositivos;
     private final AlertaService alertas;
     private final SeguimientoService seguimientos;
+    private final PresupuestoService presupuesto;
 
     @PostMapping("/dispositivos")
     @ResponseStatus(HttpStatus.CREATED)
@@ -103,6 +107,29 @@ public class AppController {
     @Operation(summary = "Deja de seguir un piso", security = @SecurityRequirement(name = "deviceToken"))
     public void dejar(@RequestHeader(value = TOKEN, required = false) String token, @PathVariable Long pisoId) {
         seguimientos.dejar(id(token), pisoId);
+    }
+
+    @GetMapping("/presupuesto")
+    @Operation(summary = "Barrios con anuncios que caben en el presupuesto",
+            security = @SecurityRequirement(name = "deviceToken"))
+    public PresupuestoDTO.Respuesta presupuesto(@RequestHeader(value = TOKEN, required = false) String token,
+            @RequestParam String ciudad, @RequestParam BigDecimal precioMax,
+            @RequestParam(required = false) Integer metrosMin,
+            @RequestParam(required = false) Integer habitacionesMin) {
+        id(token);
+        return presupuesto.barrios(ciudad, precioMax, metrosMin, habitacionesMin);
+    }
+
+    @GetMapping("/presupuesto/anuncios")
+    @Operation(summary = "Anuncios de un barrio que caben en el presupuesto (máx. 100)",
+            security = @SecurityRequirement(name = "deviceToken"))
+    public List<AppDTO.AnuncioResponse> anunciosPresupuesto(
+            @RequestHeader(value = TOKEN, required = false) String token, @RequestParam String barrio,
+            @RequestParam String ciudad, @RequestParam BigDecimal precioMax,
+            @RequestParam(required = false) Integer metrosMin,
+            @RequestParam(required = false) Integer habitacionesMin) {
+        id(token);
+        return presupuesto.anuncios(ciudad, barrio, precioMax, metrosMin, habitacionesMin);
     }
 
     private Long id(String token) {
