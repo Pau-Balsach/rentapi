@@ -28,7 +28,7 @@ public class Piso {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Portal d'origen: 'idealista', 'fotocasa', 'habitaclia'
+    // Portal d'origen: 'idealista', 'habitaclia'
     @Column(nullable = false, length = 50)
     private String fuente;
 
