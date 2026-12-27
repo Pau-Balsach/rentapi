@@ -1,6 +1,9 @@
 package com.rentapi.rentapi.controller;
 
+import com.rentapi.rentapi.dto.AppDTO;
+import com.rentapi.rentapi.dto.PresupuestoDTO;
 import com.rentapi.rentapi.dto.WebDTO;
+import com.rentapi.rentapi.service.PresupuestoService;
 import com.rentapi.rentapi.model.Usuario;
 import com.rentapi.rentapi.service.RateLimitService;
 import com.rentapi.rentapi.service.WebService;
@@ -17,6 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/web")
 @RequiredArgsConstructor
@@ -26,6 +32,7 @@ public class WebController {
 
     private final WebService webService;
     private final RateLimitService rateLimitService;
+    private final PresupuestoService presupuestoService;
 
     @GetMapping("/ciudades")
     @Operation(
@@ -63,5 +70,36 @@ public class WebController {
         }
         rateLimitService.registrar(usuario, "/api/v1/web/barrios");
         return ResponseEntity.ok(webService.getBarrios(ciudad));
+    }
+
+    @GetMapping("/presupuesto")
+    @Operation(summary = "Barrios con anuncios que caben en el presupuesto")
+    public PresupuestoDTO.Respuesta getPresupuesto(
+            @RequestParam String ciudad, @RequestParam BigDecimal precioMax,
+            @RequestParam(required = false) Integer metrosMin,
+            @RequestParam(required = false) Integer habitacionesMin,
+            HttpServletRequest request) {
+        registrar(request, "/api/v1/web/presupuesto");
+        return presupuestoService.barrios(ciudad, precioMax, metrosMin, habitacionesMin);
+    }
+
+    @GetMapping("/presupuesto/anuncios")
+    @Operation(summary = "Anuncios de un barrio que caben en el presupuesto (máx. 100)")
+    public List<AppDTO.AnuncioResponse> getAnunciosPresupuesto(
+            @RequestParam String barrio,
+            @RequestParam String ciudad, @RequestParam BigDecimal precioMax,
+            @RequestParam(required = false) Integer metrosMin,
+            @RequestParam(required = false) Integer habitacionesMin,
+            HttpServletRequest request) {
+        registrar(request, "/api/v1/web/presupuesto/anuncios");
+        return presupuestoService.anuncios(ciudad, barrio, precioMax, metrosMin, habitacionesMin);
+    }
+
+    private void registrar(HttpServletRequest request, String endpoint) {
+        Usuario usuario = (Usuario) request.getAttribute("usuario");
+        if (usuario == null) {
+            throw new IllegalStateException("Usuario no autenticado.");
+        }
+        rateLimitService.registrar(usuario, endpoint);
     }
 }
