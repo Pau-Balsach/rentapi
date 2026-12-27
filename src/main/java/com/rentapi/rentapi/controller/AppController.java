@@ -5,6 +5,7 @@ import com.rentapi.rentapi.dto.PresupuestoDTO;
 import com.rentapi.rentapi.service.PresupuestoService;
 import com.rentapi.rentapi.service.AlertaService;
 import com.rentapi.rentapi.service.DispositivoService;
+import com.rentapi.rentapi.service.HistorialService;
 import com.rentapi.rentapi.service.SeguimientoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -28,6 +29,7 @@ public class AppController {
     private final AlertaService alertas;
     private final SeguimientoService seguimientos;
     private final PresupuestoService presupuesto;
+    private final HistorialService historial;
 
     @PostMapping("/dispositivos")
     @ResponseStatus(HttpStatus.CREATED)
@@ -130,6 +132,15 @@ public class AppController {
             @RequestParam(required = false) Integer habitacionesMin) {
         id(token);
         return presupuesto.anuncios(ciudad, barrio, precioMax, metrosMin, habitacionesMin);
+    }
+
+    @GetMapping("/pisos/{pisoId}/historial")
+    @Operation(summary = "Desde cuándo se ve el anuncio y sus cambios de precio",
+            security = @SecurityRequirement(name = "deviceToken"))
+    public AppDTO.HistorialResponse historial(@RequestHeader(value = TOKEN, required = false) String token,
+                                              @PathVariable Long pisoId) {
+        id(token);
+        return historial.de(pisoId);
     }
 
     private Long id(String token) {

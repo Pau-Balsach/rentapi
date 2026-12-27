@@ -1,6 +1,7 @@
 package com.rentapi.rentapi.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -32,6 +33,11 @@ public class AppDTO {
     // diasSinVer: días desde la última vez que el scraper vio el anuncio
     public record SeguidoResponse(BigDecimal precioAlSeguir, boolean publicado, int diasSinVer,
                                   AnuncioResponse anuncio) {}
+
+    public record CambioPrecio(LocalDate fecha, BigDecimal precio, BigDecimal precioAnterior) {}
+
+    // vistoDesde: primera vez que lo vio el scraper, no la fecha de publicación
+    public record HistorialResponse(LocalDate vistoDesde, int diasDesdeEntonces, List<CambioPrecio> cambios) {}
 
     public record ProcesadoResponse(long eventos, long notificaciones) {}
 }

@@ -14,12 +14,15 @@ public class ProcesadorAlertasService {
         WITH ev AS (
             UPDATE pisos_eventos SET procesado = true WHERE NOT procesado
             RETURNING piso_id, tipo, precio, fecha
+        ), avisables AS (
+            -- Las subidas solo son para el historial
+            SELECT * FROM ev WHERE tipo IN ('NUEVO', 'BAJADA')
         ), baratos AS (
             SELECT piso_id FROM pisos_desviacion WHERE desviacion < -5
         ), nuevas AS (
             INSERT INTO notificaciones (alerta_id, piso_id, tipo, precio)
             SELECT a.id, p.id, ev.tipo, ev.precio
-            FROM ev
+            FROM avisables ev
             JOIN pisos p ON p.id = ev.piso_id AND p.activo
             JOIN alertas a ON a.ciudad_id = p.ciudad_id AND a.activa
             WHERE ev.precio <= a.precio_max
@@ -32,7 +35,7 @@ public class ProcesadorAlertasService {
                               WHERE b.alerta_id = a.id AND b.barrio_id = p.barrio_id))
               -- El mismo piso en dos portales: misma zona, precio, metros y habitaciones.
               -- Si entran a la vez se queda Idealista; si falta algún dato no se unen.
-              AND NOT EXISTS (SELECT 1 FROM ev e2
+              AND NOT EXISTS (SELECT 1 FROM avisables e2
                               JOIN pisos g ON g.id = e2.piso_id AND g.activo
                               WHERE g.fuente > p.fuente AND e2.precio = ev.precio
                                 AND g.ciudad_id = p.ciudad_id AND g.barrio_id = p.barrio_id
