@@ -23,7 +23,11 @@ Los portales inmobiliarios muestran pisos individuales pero no ofrecen:
 - Historial de precios accesible por zona
 - Agregación por barrio con percentiles y tendencias
 
-RentAPI cubre ese hueco. Su foco es la **inteligencia de mercado**; además ofrece listados de anuncios activos y alertas de precio.
+RentAPI cubre ese hueco. Su foco es la **inteligencia de mercado**; además ofrece listados de anuncios activos y, para la web y la app, búsqueda por presupuesto, historial de cada anuncio y alertas.
+
+**Qué anuncios cuentan:** las estadísticas, la etiqueta de precio, las coincidencias y la búsqueda usan los vistos en los últimos 7 días y de 300 € o más (vista `pisos_validos`). El precio por m² solo considera anuncios de 15 a 600 m².
+
+**Etiqueta de precio:** compara el precio por m² de un anuncio con la mediana de su barrio (vista `pisos_desviacion`). Hace falta un mínimo de 8 anuncios; hasta ±5 % se considera "en la media".
 
 ---
 
@@ -148,6 +152,9 @@ Resúmenes para pintar el frontend con una sola petición. Cada fila lleva su ú
 |--------|----------|------|-------------|
 | `GET` | `/api/v1/web/ciudades` | Sí | `{ mes, ciudades: [{ slug, nombre, mes, precioMedio, precioMedioM2, totalMuestras }] }` |
 | `GET` | `/api/v1/web/barrios` | Sí | `{ mes, barrios: [{ ciudadSlug, slug, nombre, mes, precioMedio, precioMedioM2, totalMuestras }] }`. Admite `?ciudad={slug}` |
+| `GET` | `/api/v1/web/presupuesto` | Sí | Barrios con anuncios que encajan (`ciudad`, `precioMax`, opcionales `metrosMin`, `habitacionesMin`) |
+| `GET` | `/api/v1/web/presupuesto/anuncios` | Sí | Anuncios de un barrio (los mismos filtros y `barrio`), máx. 100 |
+| `GET` | `/api/v1/web/pisos/{id}/historial` | Sí | Desde cuándo se ve el anuncio y sus cambios de precio |
 
 ### App de alertas
 
@@ -161,6 +168,12 @@ La app no usa API Key: se registra una vez con un código de invitación y recib
 | `PUT` `DELETE` | `/api/v1/app/alertas/{id}` | Edita, pausa o borra una alerta |
 | `GET` | `/api/v1/app/alertas/{id}/coincidencias` | Anuncios activos que ya la cumplen |
 | `GET` | `/api/v1/app/notificaciones` | Historial de avisos |
+| `GET` | `/api/v1/app/seguidos` | Pisos seguidos |
+| `PUT` `DELETE` | `/api/v1/app/seguidos/{pisoId}` | Sigue o deja de seguir un piso (máx. 50) |
+| `GET` | `/api/v1/app/presupuesto` · `/presupuesto/anuncios` | Búsqueda por presupuesto |
+| `GET` | `/api/v1/app/pisos/{pisoId}/historial` | Historial de un anuncio |
+
+Las alertas pueden limitarse a anuncios por debajo de la mediana del barrio (`soloBajoMediana`). Los pisos seguidos avisan cuando bajan de precio o dejan de estar publicados.
 
 ### Internos
 
