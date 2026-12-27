@@ -74,6 +74,19 @@ class EnvioPushServiceTest {
     }
 
     @Test
+    void avisosDeUnPisoSeguido() {
+        var bajada = EnvioPushService.deSeguido(new EnvioPushService.Cambio(1L, 9L, "t", false,
+                new BigDecimal("650"), new BigDecimal("700"), "Palau, Girona", "https://ejemplo/1"));
+        var retirado = EnvioPushService.deSeguido(new EnvioPushService.Cambio(2L, 9L, "t", true,
+                new BigDecimal("650"), new BigDecimal("650"), "Palau, Girona", "https://ejemplo/2"));
+
+        assertThat(bajada.mensaje().title()).isEqualTo("Ha bajado un piso que sigues: 650 €/mes");
+        assertThat(bajada.mensaje().body()).isEqualTo("Palau, Girona · antes 700 €");
+        assertThat(bajada.mensaje().data()).containsEntry("url", "https://ejemplo/1");
+        assertThat(retirado.mensaje().data()).containsEntry("pantalla", "seguidos");
+    }
+
+    @Test
     void deNocheNoSeEnviaNada() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         RestClient.Builder builder = RestClient.builder();

@@ -32,7 +32,15 @@ public class EnvioPushService {
     record Mensaje(String to, String title, String body, Map<String, String> data,
                    String channelId, String sound) {}
 
-    record Envio(Mensaje mensaje, long dispositivoId, List<Long> ids) {}
+    // Cambio en un piso seguido: bajada de precio o anuncio retirado
+    record Cambio(long seguimientoId, long dispositivoId, String token, boolean retirado,
+                  BigDecimal precio, BigDecimal antes, String lugar, String url) {}
+
+    record Envio(Mensaje mensaje, long dispositivoId, List<Long> ids, Cambio cambio) {
+        Envio(Mensaje mensaje, long dispositivoId, List<Long> ids) {
+            this(mensaje, dispositivoId, ids, null);
+        }
+    }
 
     private final JdbcTemplate jdbc;
     private final RestClient http;
@@ -115,7 +123,9 @@ public class EnvioPushService {
                 rs.getBigDecimal("precio"), rs.getString("ciudad"), rs.getString("barrio"), rs.getString("url"),
                 rs.getObject("desviacion", Integer.class)));
 
-        List<Envio> envios = hastaElMaximo(agrupar(pendientes), enviadosHoy());
+        List<Envio> todos = new ArrayList<>(agrupar(pendientes));
+        cambiosEnSeguidos().forEach(c -> todos.add(deSeguido(c)));
+        List<Envio> envios = hastaElMaximo(todos, enviadosHoy());
         // Expo admite hasta 100 mensajes por petición
         for (int i = 0; i < envios.size(); i += 100) {
             List<Envio> lote = envios.subList(i, Math.min(i + 100, envios.size()));
@@ -128,6 +138,55 @@ public class EnvioPushService {
                 anotar(lote.get(j), tickets.get(j));
             }
         }
+    }
+
+    private List<Cambio> cambiosEnSeguidos() {
+        // Si el precio sube o el anuncio reaparece, se vuelve a empezar desde ahí
+        jdbc.update("UPDATE seguimientos s SET precio_visto = p.precio_mes FROM pisos p "
+                + "WHERE p.id = s.piso_id AND p.precio_mes > s.precio_visto");
+        jdbc.update("UPDATE seguimientos s SET retirado_avisado = false FROM pisos p "
+                + "WHERE p.id = s.piso_id AND p.activo AND s.retirado_avisado");
+        // Si una alerta ya avisa a ese móvil de la misma bajada, no se repite
+        jdbc.update("""
+                UPDATE seguimientos s SET precio_visto = p.precio_mes FROM pisos p
+                WHERE p.id = s.piso_id AND p.precio_mes < s.precio_visto
+                  AND EXISTS (SELECT 1 FROM notificaciones n JOIN alertas a ON a.id = n.alerta_id AND a.activa
+                              WHERE a.dispositivo_id = s.dispositivo_id AND n.piso_id = s.piso_id
+                                AND n.precio = p.precio_mes AND n.estado <> 'DESCARTADA'
+                                AND n.created_at > now() - interval '48 hours')
+                """);
+
+        List<Cambio> cambios = new ArrayList<>();
+        jdbc.query("""
+                SELECT s.id, s.dispositivo_id, d.token_push, NOT p.activo AS retirado, p.precio_mes,
+                       s.precio_visto, c.nombre AS ciudad, b.nombre AS barrio, p.url
+                FROM seguimientos s
+                JOIN dispositivos d ON d.id = s.dispositivo_id AND d.activo AND d.token_push IS NOT NULL
+                JOIN pisos p ON p.id = s.piso_id
+                JOIN ciudades c ON c.id = p.ciudad_id
+                LEFT JOIN barrios b ON b.id = p.barrio_id
+                WHERE (p.activo AND p.precio_mes < s.precio_visto) OR (NOT p.activo AND NOT s.retirado_avisado)
+                ORDER BY s.id
+                """, rs -> {
+            String barrio = rs.getString("barrio");
+            String ciudad = rs.getString("ciudad");
+            cambios.add(new Cambio(rs.getLong("id"), rs.getLong("dispositivo_id"), rs.getString("token_push"),
+                    rs.getBoolean("retirado"), rs.getBigDecimal("precio_mes"), rs.getBigDecimal("precio_visto"),
+                    barrio == null ? ciudad : barrio + ", " + ciudad, rs.getString("url")));
+        });
+        return cambios;
+    }
+
+    static Envio deSeguido(Cambio c) {
+        String titulo = c.retirado()
+                ? "Ya no encontramos un piso que sigues"
+                : "Ha bajado un piso que sigues: " + euros(c.precio()) + "/mes";
+        String texto = c.retirado()
+                ? c.lugar() + " · " + euros(c.precio()) + "/mes"
+                : c.lugar() + " · antes " + euros(c.antes());
+        Map<String, String> datos = c.retirado() || c.url() == null
+                ? Map.of("pantalla", "seguidos") : Map.of("url", c.url());
+        return new Envio(mensaje(c.token(), titulo, texto, datos), c.dispositivoId(), List.of(), c);
     }
 
     private Map<Long, Integer> enviadosHoy() {
@@ -176,6 +235,14 @@ public class EnvioPushService {
         if ("ok".equals(ticket.path("status").asText())) {
             envio.ids().forEach(id ->
                     jdbc.update("UPDATE notificaciones SET estado = 'ENVIADA' WHERE id = ?", id));
+            Cambio c = envio.cambio();
+            if (c != null) {
+                if (c.retirado()) {
+                    jdbc.update("UPDATE seguimientos SET retirado_avisado = true WHERE id = ?", c.seguimientoId());
+                } else {
+                    jdbc.update("UPDATE seguimientos SET precio_visto = ? WHERE id = ?", c.precio(), c.seguimientoId());
+                }
+            }
             jdbc.update("INSERT INTO push_tickets (id, dispositivo_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
                     ticket.path("id").asText(), envio.dispositivoId());
         } else {

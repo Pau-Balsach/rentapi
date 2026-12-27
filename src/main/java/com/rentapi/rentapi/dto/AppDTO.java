@@ -29,5 +29,9 @@ public class AppDTO {
     public record NotificacionResponse(Long id, Long alertaId, String tipo, BigDecimal precio,
                                        String estado, OffsetDateTime fecha, AnuncioResponse anuncio) {}
 
+    // diasSinVer: días desde la última vez que el scraper vio el anuncio
+    public record SeguidoResponse(BigDecimal precioAlSeguir, boolean publicado, int diasSinVer,
+                                  AnuncioResponse anuncio) {}
+
     public record ProcesadoResponse(long eventos, long notificaciones) {}
 }

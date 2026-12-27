@@ -3,6 +3,7 @@ package com.rentapi.rentapi.controller;
 import com.rentapi.rentapi.dto.AppDTO;
 import com.rentapi.rentapi.service.AlertaService;
 import com.rentapi.rentapi.service.DispositivoService;
+import com.rentapi.rentapi.service.SeguimientoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +23,7 @@ public class AppController {
 
     private final DispositivoService dispositivos;
     private final AlertaService alertas;
+    private final SeguimientoService seguimientos;
 
     @PostMapping("/dispositivos")
     @ResponseStatus(HttpStatus.CREATED)
@@ -81,6 +83,26 @@ public class AppController {
     public List<AppDTO.NotificacionResponse> notificaciones(
             @RequestHeader(value = TOKEN, required = false) String token) {
         return alertas.notificaciones(id(token));
+    }
+
+    @GetMapping("/seguidos")
+    @Operation(summary = "Pisos seguidos", security = @SecurityRequirement(name = "deviceToken"))
+    public List<AppDTO.SeguidoResponse> seguidos(@RequestHeader(value = TOKEN, required = false) String token) {
+        return seguimientos.listar(id(token));
+    }
+
+    @PutMapping("/seguidos/{pisoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Sigue un piso (máx. 50)", security = @SecurityRequirement(name = "deviceToken"))
+    public void seguir(@RequestHeader(value = TOKEN, required = false) String token, @PathVariable Long pisoId) {
+        seguimientos.seguir(id(token), pisoId);
+    }
+
+    @DeleteMapping("/seguidos/{pisoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Deja de seguir un piso", security = @SecurityRequirement(name = "deviceToken"))
+    public void dejar(@RequestHeader(value = TOKEN, required = false) String token, @PathVariable Long pisoId) {
+        seguimientos.dejar(id(token), pisoId);
     }
 
     private Long id(String token) {
