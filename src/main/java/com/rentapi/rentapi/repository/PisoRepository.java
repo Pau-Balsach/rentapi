@@ -147,11 +147,16 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
     // NUEVAS QUERIES — listado de pisos individuales
     // ─────────────────────────────────────────────────────────────
 
+    /*
+     * Los listados solo devuelven anuncios vistos desde :vistoDesde; los demás
+     * probablemente ya están retirados aunque sigan marcados como activos.
+     */
+
     /**
      * Todos los pisos activos de una ciudad, ordenados por precio ASC.
      */
-    @Query("SELECT p FROM Piso p WHERE p.ciudad.slug = :ciudadSlug AND p.activo = true ORDER BY p.precioMes ASC")
-    List<Piso> findActivosByCiudadSlug(@Param("ciudadSlug") String ciudadSlug);
+    @Query("SELECT p FROM Piso p WHERE p.ciudad.slug = :ciudadSlug AND p.activo = true AND p.fechaScraping >= :vistoDesde ORDER BY p.precioMes ASC")
+    List<Piso> findActivosByCiudadSlug(@Param("ciudadSlug") String ciudadSlug, @Param("vistoDesde") LocalDateTime vistoDesde);
 
     /**
      * Todos los pisos activos de un barrio concreto dentro de una ciudad, ordenados por precio ASC.
@@ -160,11 +165,11 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
         SELECT p FROM Piso p
         WHERE p.ciudad.slug = :ciudadSlug
           AND p.barrio.slug = :barrioSlug
-          AND p.activo = true
+          AND p.activo = true AND p.fechaScraping >= :vistoDesde
         ORDER BY p.precioMes ASC
     """)
     List<Piso> findActivosByCiudadSlugAndBarrioSlug(@Param("ciudadSlug") String ciudadSlug,
-                                                    @Param("barrioSlug") String barrioSlug);
+                                                    @Param("barrioSlug") String barrioSlug, @Param("vistoDesde") LocalDateTime vistoDesde);
 
     /**
      * Pisos activos con precio mensual menor o igual a precioMax, ordenados por precio ASC.
@@ -175,12 +180,12 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
         WHERE p.ciudad.slug = :ciudadSlug
           AND (:barrioSlug IS NULL OR p.barrio.slug = :barrioSlug)
           AND p.precioMes <= :precioMax
-          AND p.activo = true
+          AND p.activo = true AND p.fechaScraping >= :vistoDesde
         ORDER BY p.precioMes ASC
     """)
     List<Piso> findActivosByPrecioMaximo(@Param("ciudadSlug") String ciudadSlug,
                                          @Param("barrioSlug") String barrioSlug,
-                                         @Param("precioMax") BigDecimal precioMax);
+                                         @Param("precioMax") BigDecimal precioMax, @Param("vistoDesde") LocalDateTime vistoDesde);
 
     /**
      * Pisos activos con precio mensual mayor o igual a precioMin, ordenados por precio ASC.
@@ -191,12 +196,12 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
         WHERE p.ciudad.slug = :ciudadSlug
           AND (:barrioSlug IS NULL OR p.barrio.slug = :barrioSlug)
           AND p.precioMes >= :precioMin
-          AND p.activo = true
+          AND p.activo = true AND p.fechaScraping >= :vistoDesde
         ORDER BY p.precioMes ASC
     """)
     List<Piso> findActivosByPrecioMinimo(@Param("ciudadSlug") String ciudadSlug,
                                          @Param("barrioSlug") String barrioSlug,
-                                         @Param("precioMin") BigDecimal precioMin);
+                                         @Param("precioMin") BigDecimal precioMin, @Param("vistoDesde") LocalDateTime vistoDesde);
 
     /**
      * Pisos activos dentro de un rango de precio [precioMin, precioMax], ordenados por precio ASC.
@@ -208,11 +213,11 @@ public interface PisoRepository extends JpaRepository<Piso, Long> {
           AND (:barrioSlug IS NULL OR p.barrio.slug = :barrioSlug)
           AND p.precioMes >= :precioMin
           AND p.precioMes <= :precioMax
-          AND p.activo = true
+          AND p.activo = true AND p.fechaScraping >= :vistoDesde
         ORDER BY p.precioMes ASC
     """)
     List<Piso> findActivosByRangoPrecio(@Param("ciudadSlug") String ciudadSlug,
                                         @Param("barrioSlug") String barrioSlug,
                                         @Param("precioMin") BigDecimal precioMin,
-                                        @Param("precioMax") BigDecimal precioMax);
+                                        @Param("precioMax") BigDecimal precioMax, @Param("vistoDesde") LocalDateTime vistoDesde);
 }
