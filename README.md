@@ -54,7 +54,7 @@ Portales ──► rentapi-scrapper ──► PostgreSQL (Supabase) ◄──►
 | [rentapi-scrapper](https://github.com/Pau-Balsach/rentapi-scrapper) 🔒 (privado) | Recoge los anuncios y los guarda en la base de datos |
 | **rentapi** (este) | API REST: estadísticas, anuncios, alertas y notificaciones |
 | [rentapi-web](https://github.com/Pau-Balsach/rentapi-web) | Web con mapa, comparador y ranking |
-| [rentapi-app](https://github.com/Pau-Balsach/rentapi-app) 🔒 (privado) | App Android de alertas de precio |
+| [rentapi-app](https://github.com/Pau-Balsach/rentapi-app) | App Android de alertas de precio |
 
 **Qué hace este repositorio:** es la única pieza que sirve datos a los clientes. Lee lo que escribe el scraper, atiende a la web y a la app, cruza los anuncios nuevos o rebajados con las alertas y envía las notificaciones.
 
@@ -69,7 +69,7 @@ Portales ──► rentapi-scrapper ──► PostgreSQL (Supabase) ◄──►
 | ORM | Spring Data JPA + Hibernate |
 | Notificaciones | Expo Push API (FCM en Android) |
 | Autenticación | API Key propia (header `X-API-Key`) |
-| Rate limiting | Por API Key (tabla `api_usage_log`) y por dispositivo en la app |
+| Control de uso | Registro por API Key (tabla `api_usage_log`); límite de peticiones solo en la app |
 | Documentación | Swagger UI via springdoc-openapi |
 | Testing | JUnit 5 + Mockito + JaCoCo |
 | CI/CD | GitHub Actions |
@@ -84,15 +84,15 @@ Portales ──► rentapi-scrapper ──► PostgreSQL (Supabase) ◄──►
 ```bash
 curl -X POST https://rentapi-tuaq.onrender.com/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email": "tu@email.com", "name": "Tu Nombre"}'
+  -d '{"email": "tu@email.com", "nombre": "Tu Nombre"}'
 ```
 
 Respuesta:
 ```json
 {
-  "api_key": "a1b2c3d4e5f6...",
+  "apiKey": "a1b2c3d4e5f6...",
   "plan": "free",
-  "requests_per_day": 100
+  "requestsPerDay": 100
 }
 ```
 
@@ -189,7 +189,6 @@ Protegidos con la cabecera `X-Internal-Secret`; los llaman los workflows del scr
 | Método | Endpoint | Auth | Descripción |
 |--------|----------|------|-------------|
 | `GET` | `/api/v1/health` | No | Estado del sistema |
-| `GET` | `/api/v1/meta/cobertura` | No | Cobertura de datos y última actualización |
 
 ---
 
@@ -261,10 +260,11 @@ curl "https://rentapi-tuaq.onrender.com/api/v1/stats/evaluar?ciudad=barcelona&ba
 
 ---
 
-## Rate limiting
+## Límites de uso
 
-| Plan | Peticiones/día |
-|------|---------------|
+Cada plan tiene una cuota diaria orientativa (Free 100, Pro 1000). Las peticiones se registran, pero **la cuota todavía no se aplica** a las API Keys. Los endpoints de la app sí tienen un límite propio y devuelven `429` al superarlo.
+
+------|---------------|
 | Free | 100 |
 | Pro | 1000 |
 
