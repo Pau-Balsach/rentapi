@@ -31,6 +31,8 @@ public class PresupuestoService {
             JOIN barrios b ON b.id = p.barrio_id
             WHERE c.slug = ?
               AND b.slug !~ '^[0-9-]+$' AND b.slug <> 's-n'
+              AND NOT EXISTS (SELECT 1 FROM pisos x WHERE x.id = p.id
+                              AND x.pendiente_desde <= (now() AT TIME ZONE 'Europe/Madrid') - INTERVAL '24 hours')
               AND p.precio_mes <= ?
               AND (? = 0 OR p.metros_cuadrados >= ?)
               AND (? = 0 OR p.habitaciones >= ?)

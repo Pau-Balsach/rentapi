@@ -24,6 +24,13 @@ public class PisoService {
     // Igual que las estadísticas y las alertas: un anuncio sin ver en 7 días se da por retirado
     private static final int DIAS_VISTO = 7;
 
+    // Un anuncio marcado que no se ha podido comprobar en este tiempo deja de mostrarse
+    static final int HORAS_PENDIENTE = 24;
+
+    static LocalDateTime pendienteLimite() {
+        return LocalDateTime.now(ZoneId.of("Europe/Madrid")).minusHours(HORAS_PENDIENTE);
+    }
+
     // fecha_scraping se guarda en hora de Madrid
     private static LocalDateTime vistoDesde() {
         return LocalDateTime.now(ZoneId.of("Europe/Madrid")).minusDays(DIAS_VISTO);
@@ -34,7 +41,7 @@ public class PisoService {
     // ─────────────────────────────────────────────────────────────
 
     public PisoDTO.PisoListResponse getPisosByCiudad(String ciudadSlug) {
-        List<Piso> pisos = pisoRepository.findActivosByCiudadSlug(ciudadSlug, vistoDesde());
+        List<Piso> pisos = pisoRepository.findActivosByCiudadSlug(ciudadSlug, vistoDesde(), pendienteLimite());
         if (pisos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No se encontraron pisos activos para la ciudad: " + ciudadSlug);
@@ -51,7 +58,7 @@ public class PisoService {
     // ─────────────────────────────────────────────────────────────
 
     public PisoDTO.PisoListResponse getPisosByBarrio(String ciudadSlug, String barrioSlug) {
-        List<Piso> pisos = pisoRepository.findActivosByCiudadSlugAndBarrioSlug(ciudadSlug, barrioSlug, vistoDesde());
+        List<Piso> pisos = pisoRepository.findActivosByCiudadSlugAndBarrioSlug(ciudadSlug, barrioSlug, vistoDesde(), pendienteLimite());
         if (pisos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No se encontraron pisos activos para el barrio: " + barrioSlug + " en " + ciudadSlug);
@@ -79,7 +86,7 @@ public class PisoService {
     public PisoDTO.PisoListResponse getPisosByPrecioMaximo(String ciudadSlug,
                                                             String barrioSlug,
                                                             BigDecimal precioMax) {
-        List<Piso> pisos = pisoRepository.findActivosByPrecioMaximo(ciudadSlug, barrioSlug, precioMax, vistoDesde());
+        List<Piso> pisos = pisoRepository.findActivosByPrecioMaximo(ciudadSlug, barrioSlug, precioMax, vistoDesde(), pendienteLimite());
         if (pisos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No se encontraron pisos con precio <= " + precioMax + " en la zona indicada.");
@@ -100,7 +107,7 @@ public class PisoService {
     public PisoDTO.PisoListResponse getPisosByPrecioMinimo(String ciudadSlug,
                                                             String barrioSlug,
                                                             BigDecimal precioMin) {
-        List<Piso> pisos = pisoRepository.findActivosByPrecioMinimo(ciudadSlug, barrioSlug, precioMin, vistoDesde());
+        List<Piso> pisos = pisoRepository.findActivosByPrecioMinimo(ciudadSlug, barrioSlug, precioMin, vistoDesde(), pendienteLimite());
         if (pisos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No se encontraron pisos con precio >= " + precioMin + " en la zona indicada.");
@@ -122,7 +129,7 @@ public class PisoService {
                                                            String barrioSlug,
                                                            BigDecimal precioMin,
                                                            BigDecimal precioMax) {
-        List<Piso> pisos = pisoRepository.findActivosByRangoPrecio(ciudadSlug, barrioSlug, precioMin, precioMax, vistoDesde());
+        List<Piso> pisos = pisoRepository.findActivosByRangoPrecio(ciudadSlug, barrioSlug, precioMin, precioMax, vistoDesde(), pendienteLimite());
         if (pisos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No se encontraron pisos en el rango " + precioMin + "€ - " + precioMax + "€ en la zona indicada.");

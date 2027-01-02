@@ -179,10 +179,10 @@ public class EnvioPushService {
 
     static Envio deSeguido(Cambio c) {
         String titulo = c.retirado()
-                ? "Ya no encontramos un piso que sigues"
+                ? "Un piso que sigues ya no está disponible"
                 : "Ha bajado un piso que sigues: " + euros(c.precio()) + "/mes";
         String texto = c.retirado()
-                ? c.lugar() + " · " + euros(c.precio()) + "/mes"
+                ? c.lugar() + " · " + euros(c.precio()) + "/mes (seguramente ya ha sido alquilado)"
                 : c.lugar() + " · antes " + euros(c.antes());
         Map<String, String> datos = c.retirado() || c.url() == null
                 ? Map.of("pantalla", "seguidos") : Map.of("url", c.url());

@@ -89,7 +89,7 @@ class AppAlertasTest {
     @Test
     void lasCoincidenciasLlevanElEnlace() {
         when(alertaRepo.findByIdAndDispositivoId(3L, 9L)).thenReturn(Optional.of(alerta()));
-        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any(), any()))
+        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any(), any(), any()))
                 .thenReturn(List.of(piso));
 
         assertThat(service.coincidencias(9L, 3L)).extracting(AppDTO.AnuncioResponse::url)
@@ -101,7 +101,7 @@ class AppAlertasTest {
         Alerta alerta = alerta();
         alerta.setSoloBajoMediana(true);
         when(alertaRepo.findByIdAndDispositivoId(3L, 9L)).thenReturn(Optional.of(alerta));
-        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any(), any()))
+        when(pisoRepo.findCoincidencias(eq(1L), any(), eq((short) 0), eq(0), eq(true), any(), any(), any(), any()))
                 .thenReturn(List.of(piso));
         when(desviaciones.de(List.of(5L))).thenReturn(Map.of(5L, -3), Map.of(5L, -12), Map.of());
 
@@ -118,8 +118,14 @@ class AppAlertasTest {
                 new Notificacion(1L, 3L, 5L, "NUEVO", new BigDecimal("700"), "PENDIENTE", OffsetDateTime.now())));
         when(pisoRepo.findAllById(List.of(5L))).thenReturn(List.of(piso));
 
+        assertThat(service.notificaciones(9L)).singleElement().satisfies(n -> {
+            assertThat(n.anuncio().barrio()).isEqualTo("Palau");
+            assertThat(n.publicado()).isTrue();
+        });
+
+        piso.setActivo(false);
         assertThat(service.notificaciones(9L)).singleElement()
-                .satisfies(n -> assertThat(n.anuncio().barrio()).isEqualTo("Palau"));
+                .satisfies(n -> assertThat(n.publicado()).isFalse());
     }
 
     @Test

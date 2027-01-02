@@ -79,6 +79,14 @@ public class Piso {
     @Column
     private String url;
 
+    // No visto en el listado y sin comprobar todavía; lo pone el scraper (hora de Madrid)
+    @Column(name = "pendiente_desde")
+    private LocalDateTime pendienteDesde;
+
+    // Cuándo se dio por retirado (hora de Madrid)
+    @Column(name = "inactivo_desde")
+    private LocalDateTime inactivoDesde;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
