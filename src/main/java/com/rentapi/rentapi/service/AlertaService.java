@@ -73,6 +73,7 @@ public class AlertaService {
                         todaLaCiudad ? Set.of(-1L) : a.getBarrioIds(),
                         // fecha_scraping se guarda en hora de Madrid
                         LocalDateTime.now(ZoneId.of("Europe/Madrid")).minusDays(DIAS_VISTO),
+                        PisoService.pendienteLimite(),
                         // El filtro por mediana se aplica después: hay que pedir más de 50
                         PageRequest.of(0, a.getSoloBajoMediana() ? 500 : 50));
         Map<Long, Integer> d = desviaciones.de(candidatos.stream().map(Piso::getId).toList());
@@ -94,9 +95,13 @@ public class AlertaService {
                 .stream().collect(Collectors.toMap(Piso::getId, Function.identity()));
         Map<Long, Integer> d = desviaciones.de(pisos.keySet());
         return lista.stream()
-                .map(n -> new AppDTO.NotificacionResponse(n.getId(), n.getAlertaId(), n.getTipo(),
-                        n.getPrecio(), n.getEstado(), n.getCreatedAt(),
-                        pisos.containsKey(n.getPisoId()) ? toAnuncio(pisos.get(n.getPisoId()), d.get(n.getPisoId())) : null))
+                .map(n -> {
+                    Piso p = pisos.get(n.getPisoId());
+                    return new AppDTO.NotificacionResponse(n.getId(), n.getAlertaId(), n.getTipo(),
+                            n.getPrecio(), n.getEstado(), n.getCreatedAt(),
+                            p == null ? null : toAnuncio(p, d.get(p.getId())),
+                            p != null && !Boolean.FALSE.equals(p.getActivo()));
+                })
                 .toList();
     }
 

@@ -28,7 +28,8 @@ public class AppDTO {
                                   String url, Integer desviacion) {}
 
     public record NotificacionResponse(Long id, Long alertaId, String tipo, BigDecimal precio,
-                                       String estado, OffsetDateTime fecha, AnuncioResponse anuncio) {}
+                                       String estado, OffsetDateTime fecha, AnuncioResponse anuncio,
+                                       boolean publicado) {}
 
     // diasSinVer: días desde la última vez que el scraper vio el anuncio
     public record SeguidoResponse(BigDecimal precioAlSeguir, boolean publicado, int diasSinVer,
